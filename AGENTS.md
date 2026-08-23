@@ -1,85 +1,45 @@
-# City Sway — Agent Guide
+# City Sway - Agent Guide
 
-## Project
+City Sway is a cross-platform casual city-building game built with Phaser, TypeScript and Vite. The codebase should stay simple enough for a beginner developer to understand while preserving the project decisions documented in `docs/`.
 
-City Sway is a cross-platform city-building game built with Phaser, TypeScript and Vite.
+## Repository Map
 
-The project is intended to remain simple enough for a beginner developer to understand while still using clean, scalable architecture.
+- `src/main.ts` starts the Phaser game after the DOM is ready.
+- `src/game/main.ts` owns the current Phaser config and scene registration.
+- `src/game/scenes/` currently contains template Phaser scenes: `Boot`, `Preloader`, `MainMenu`, `Game`, `GameOver`.
+- `public/assets/` contains runtime assets loaded by Phaser.
+- `public/style.css` contains page/game-container styling.
+- `vite/config.*.mjs` contains Vite dev/prod config; the dev server uses port `8080`.
+- `docs/` contains durable City Sway product and architecture decisions.
+- `package.json` is the source of truth for installed versions and available scripts. At the moment it exposes `dev`, `build`, `dev-nolog`, and `build-nolog`.
 
-Before making changes, inspect the existing repository and read the documentation relevant to the task.
+## Current State
 
-## Source of truth
+The repository is still close to the Phaser Vite template. City, Tower, content, persistence, and platform systems are planned decisions, not implemented systems unless the code shows otherwise.
 
-Read these documents when relevant:
+## What To Read
 
-- `docs/GAME_DESIGN.md` — game rules, modes and product direction.
-- `docs/ARCHITECTURE.md` — architecture and module boundaries.
-- `docs/DEVELOPMENT_RULES.md` — coding and Codex workflow rules.
-- `docs/CONTENT_RULES.md` — buildings, quests, cosmetics and balance data.
-- `docs/SAVE_SCHEMA.md` — persistent game-state and migration rules.
-- `docs/PLATFORM_INTEGRATIONS.md` — platform SDK boundaries.
-- `docs/ART_PIPELINE.md` — Blender and runtime asset pipeline.
-- `docs/ROADMAP.md` — current development order.
+- Product rules, modes, economy loop, monetization, target platforms: `docs/GAME_DESIGN.md`.
+- Code boundaries, feature ownership, grid/tower/responsive architecture: `docs/ARCHITECTURE.md`.
+- Building/quest/cosmetic data, stable IDs, Blender/runtime asset rules: `docs/CONTENT_ASSETS.md`.
+- Saves, migrations, storage, ads, payments, platform adapters: `docs/PERSISTENCE_PLATFORM.md`.
+- Current development order and what not to build yet: `docs/ROADMAP.md`.
 
-Do not duplicate documentation between files unless necessary.
+For non-trivial changes, inspect the relevant implementation and `package.json` before coding. Use the smallest change that satisfies the task, add focused tests for important pure logic when practical, run the checks that actually exist, and review the diff for unrelated edits.
 
-## Hard architectural rules
+## Global Rules
 
-- Use Phaser + TypeScript + Vite.
-- Do not introduce React, Vue or another UI framework without explicit approval.
-- Prefer feature-based architecture.
-- Keep pure gameplay/domain logic independent from Phaser whenever practical.
-- Persistent state must contain serializable data only. Never store Phaser objects in saves.
-- Buildings, quests, cosmetics and balance should be data-driven.
-- Never scatter platform SDK calls throughout gameplay code.
-- Platform-specific functionality must be isolated behind platform adapters/interfaces.
-- Construction Tower mode and Endless Tower mode must reuse the same tower gameplay engine.
-- Isometric grid coordinate conversion must have one centralized implementation.
-- Mobile portrait and desktop landscape must share gameplay systems rather than duplicate them.
-- Buildings must support a footprint concept even while initial buildings are only 1x1.
-- Building orientation and visual asset selection must remain separate from core building logic.
-- Avoid giant manager classes and files with unrelated responsibilities.
-- Avoid speculative abstractions and empty placeholder files.
-- Create files and folders incrementally when they become necessary.
-
-## Working style
-
-For every non-trivial task:
-
-1. Inspect relevant existing files.
-2. Read relevant documentation.
-3. Determine the smallest change that satisfies the task.
-4. Briefly establish an implementation approach before editing.
-5. Implement only the requested scope.
-6. Add or update tests for pure logic where appropriate.
-7. Run relevant project checks available in `package.json`.
-8. Run a production build after meaningful changes.
-9. Review the resulting diff for unnecessary or unrelated changes.
-10. Summarize changed files and important decisions.
-
-Do not silently redesign unrelated systems while implementing a small feature.
-
-## Documentation maintenance
-
-Documentation describes architectural decisions, not every implementation detail.
-
-If an implementation intentionally changes an architectural rule, update the relevant documentation in the same change.
-
-Do not change documented architectural decisions merely to make the current implementation easier.
-
-## Dependencies
-
-Do not add a dependency when the requirement can reasonably be implemented with the existing stack.
-
-Before adding a dependency:
-
-- verify that it is necessary;
-- inspect whether the project already has equivalent functionality;
-- prefer mature and actively maintained packages;
-- explain why the dependency is required.
-
-## Current priority
-
-Follow `docs/ROADMAP.md`.
-
-Do not implement future systems only because they are documented.
+- Use Phaser + TypeScript + Vite. Do not introduce React, Vue, Svelte, or another UI framework without explicit approval.
+- Keep architecture incremental. Do not create empty future folders, placeholder systems, or speculative frameworks before a real responsibility exists.
+- Do not add dependencies when the existing stack can reasonably handle the requirement.
+- Prefer feature-based organization when it makes ownership clearer.
+- Keep deterministic gameplay/domain logic independent from Phaser where practical.
+- Buildings, quests, cosmetics, and balance should be data-driven.
+- Persistent state must be serializable and must never store Phaser objects, DOM nodes, functions, or platform SDK objects.
+- City state uses logical grid coordinates, not screen pixels. Isometric grid conversion must have one centralized implementation.
+- Buildings need a footprint concept even while early gameplay displays them as one placement cell. Actual footprints may already be larger, such as `3x3`, and future buildings may be rectangular or irregular.
+- Building orientation is gameplay data. Asset selection belongs in rendering/content resolution, not placement or economy logic.
+- City Construction and Endless Tower must reuse one shared tower gameplay engine.
+- Mobile portrait and desktop landscape must share gameplay systems; only layout, camera, and input mapping may adapt.
+- Platform SDKs belong behind project-owned adapters/interfaces. Gameplay must not directly import Yandex, VK, RuStore, Huawei, or native bridge APIs.
+- Monetization is primarily cosmetic. Rewarded ads are voluntary; forced interstitial ads require a future explicit product decision.

@@ -1,620 +1,183 @@
-# City Sway — Development Roadmap
+# City Sway - Roadmap
 
-## Purpose
+This roadmap defines development order, not release dates. Break each phase into small, verifiable tasks before implementation. Do not implement later phases merely because they are documented.
 
-This roadmap defines the recommended development order for City Sway.
+## Current State
 
-It does not define fixed release dates.
+Current roadmap phase: Phase 0 - Project Foundation.
 
-Do not implement later phases merely because they are documented here.
+The repository currently contains a Phaser + TypeScript + Vite template with basic scenes. City, Tower, content, save, and platform systems are not implemented yet.
 
-Each phase should be broken into small, verifiable Codex tasks before implementation.
+`package.json` currently provides `dev`, `build`, `dev-nolog`, and `build-nolog`. Typecheck, lint, and test scripts are not yet present.
 
----
+## Phase 0 - Project Foundation
 
-# Phase 0 — Project Foundation
+Goal: finish a reliable development base.
 
-## Goal
+Includes Phaser/TypeScript/Vite setup, `AGENTS.md`, durable docs, successful dev run, successful production build, formatting setup, linting setup, type checking, and unit test setup when project tooling is added.
 
-Create a reliable development environment before building gameplay.
+Do not create the complete future folder/file architecture as placeholders.
 
-## Includes
+## Phase 1 - Minimal City Foundation
 
-- Phaser project;
-- TypeScript;
-- Vite;
-- Git repository;
-- project documentation;
-- `AGENTS.md`;
-- formatting setup;
-- linting setup;
-- type checking;
-- unit test setup;
-- successful development run;
-- successful production build.
+Goal: create the smallest valid City mode.
 
-## Important Rule
+Create a minimal City scene, make it the initial gameplay destination when appropriate, establish clean scene/bootstrap organization, and show only enough temporary visual content to verify the scene works.
 
-Do not create the complete future folder/file architecture as empty placeholders.
+Do not add buildings, roads, economy, population, quests, saves, or platform SDKs yet.
 
-Only create code modules when they become necessary.
+## Phase 2 - Responsive Foundation
 
----
+Goal: make the canvas and basic layout behave correctly for mobile portrait and desktop landscape.
 
-# Phase 1 — Minimal City Foundation
+Handle resize behavior and safe responsive sizing without creating separate mobile and desktop gameplay scenes.
 
-## Goal
+## Phase 3 - Isometric Grid
 
-Create the smallest valid City mode.
+Goal: create the logical foundation of the city.
 
-## Order
+Define grid configuration, logical grid coordinates, centralized grid-to-screen conversion, screen-to-grid conversion where needed, a temporary debug grid, and tests for coordinate math.
 
-1. create a minimal City scene;
-2. make it the appropriate initial gameplay destination;
-3. establish clean game bootstrap/scene organization;
-4. show only enough temporary visual content to verify that the scene works.
+Logical coordinates must stay independent from pixels. Conversion formulas must not be duplicated.
 
-## Not Yet
+## Phase 4 - City Camera And Input
 
-Do not implement:
+Goal: let the player navigate the future city.
 
-- buildings;
-- roads;
-- economy;
-- population;
-- quests;
-- saves;
-- platform SDKs.
+Support desktop pan/zoom and mobile drag/pinch by mapping physical inputs into shared camera/gameplay behavior.
 
----
+## Phase 5 - First Building Pipeline
 
-# Phase 2 — Responsive Game Foundation
+Goal: prove placement and rendering with one temporary/test building.
 
-## Goal
+Define minimal building definitions, one test building, serializable placed building state, a footprint concept, placement validation, rendering, and logical-to-visual connection. Early gameplay may display one placement cell per building, but the model must not assume actual footprints are `1x1` or square.
 
-Make the game canvas and basic layout behave correctly on intended screen shapes.
+Do not add a full building catalog yet.
 
-## Includes
+## Phase 6 - Building Interaction
 
-- mobile portrait behavior;
-- desktop landscape behavior;
-- resize handling;
-- safe responsive sizing;
-- initial layout rules.
+Goal: let the player edit placed buildings.
 
-## Important Rule
+Add selection, move, rotate, and delete. Temporary drag/preview state must not corrupt persistent city state. Rotation uses logical orientation, and asset resolution stays outside placement logic.
 
-Do not create separate mobile and desktop gameplay scenes.
+## Phase 7 - Persistence Foundation
 
-Both layouts must share the same gameplay foundation.
+Goal: make the test city survive reloads safely.
 
----
+Add authoritative serializable game state, explicit save schema version, local development storage through a project-owned abstraction, save/load, migration foundation, autosave strategy, and persistence tests.
 
-# Phase 3 — Isometric Grid
+The logical save schema must stay platform-independent.
 
-## Goal
+## Phase 8 - Road Foundation
 
-Create the logical foundation of the city.
+Goal: introduce roads and their relationship to city construction.
 
-## Order
+Add logical road representation, placement, rendering, occupancy, initial road/building placement relationship, and road visual resolution as needed.
 
-1. define grid configuration;
-2. represent logical grid coordinates;
-3. implement centralized grid-to-screen conversion;
-4. implement screen-to-grid conversion where required;
-5. render a temporary debug grid;
-6. add automated tests for pure coordinate math.
+Do not add complex traffic simulation.
 
-## Important Rules
+## Phase 9 - Real Building Content Pipeline
 
-- logical coordinates must be independent from pixels;
-- conversion formulas must not be duplicated;
-- dimensions must not be scattered as magic numbers.
+Goal: replace temporary building data with representative real content.
 
----
+Add at least one representative residential, business, civic, and decor example. Verify Blender/runtime camera, scale, anchor, orientation, and resolution before producing many buildings.
 
-# Phase 4 — City Camera and Input
+## Phase 10 - City Simulation
 
-## Goal
+Goal: implement the core growth loop.
 
-Allow the player to navigate the future city.
+Add residential potential population, civic population capacity, actual population, business utilization, income, currency updates, city statistics, and feedback when an important category is insufficient.
 
-## Includes
+Keep simulation deterministic and testable outside Phaser where practical.
 
-Desktop:
+## Phase 11 - City UI
 
-- camera drag/pan;
-- zoom using an appropriate desktop interaction.
+Goal: expose working city systems clearly.
 
-Mobile:
+Show currency, population, capacity, income, build controls, selected building information, statistics, and warnings/needs as those systems exist.
 
-- touch drag;
-- appropriate touch zoom behavior.
+UI displays state and requests actions; it does not own economy or placement rules.
 
-## Important Rule
+## Phase 12 - Shared Tower Gameplay
 
-Desktop and mobile input should map into shared camera/gameplay behavior rather than duplicate systems.
+Goal: create one reusable tower-stacking foundation.
 
----
+Add a minimal Tower scene, moving crane, floor drop, landing, stack progression, placement accuracy, failure conditions, tower camera progression, and shared combo/scoring foundations where appropriate.
 
-# Phase 5 — First Building Pipeline
+Do not build separate tower engines for City Construction and Endless Tower.
 
-## Goal
+## Phase 13 - City Construction Tower
 
-Prove the complete building pipeline using only one temporary/test building.
+Goal: use the shared tower engine to construct a City building.
 
-## Order
+Add finite floor requirements, completion, construction quality, failure handling, return-to-city flow, and applying the result to the placed building.
 
-1. define a minimal building definition format;
-2. create one test building definition;
-3. represent a serializable placed building;
-4. include a `1x1` footprint concept;
-5. implement placement validation;
-6. render the placed building;
-7. connect logical placement to visual rendering.
+## Phase 14 - Endless Tower
 
-## Important Rule
+Goal: create standalone tower record gameplay.
 
-Do not add a full catalog of buildings yet.
+Add endless progression, score, combo, game over, currency rewards, personal record persistence, and optional revive-flow foundation.
 
-First prove that the architecture works.
+Continue using the shared tower mechanics.
 
----
+## Phase 15 - Quests
 
-# Phase 6 — Building Interaction
+Goal: add data-driven objectives and additional progression.
 
-## Goal
+Add quest definitions, reusable objective types, evaluation, progress, rewards, persistence, and quest UI. Ordinary quests should require data, not one class per quest.
 
-Allow the player to edit placed buildings.
+## Phase 16 - Cosmetics And Shop Foundation
 
-## Order
+Goal: prepare visual customization and platform-independent purchasing.
 
-1. selection;
-2. move;
-3. rotate;
-4. delete.
-
-## Important Rules
-
-- temporary drag/preview state should not corrupt persistent city state;
-- rotation should use logical orientation;
-- visual asset resolution should remain outside core placement logic.
-
----
-
-# Phase 7 — Persistence Foundation
-
-## Goal
-
-Make the test city survive reloads safely.
-
-## Includes
-
-- authoritative persistent game state;
-- explicit save schema version;
-- local development storage;
-- save;
-- load;
-- migration foundation;
-- autosave strategy;
-- persistence tests.
-
-## Important Rule
-
-The logical save schema must remain independent from a specific platform.
-
----
-
-# Phase 8 — Road Foundation
-
-## Goal
-
-Introduce roads and their relationship to city construction.
-
-## Includes
-
-- logical road representation;
-- road placement;
-- road rendering;
-- road occupancy;
-- initial road/building placement relationship;
-- road visual resolution as needed.
-
-## Not Yet
-
-Do not create complex traffic simulation.
-
-Roads initially exist to support city layout and building rules.
-
----
-
-# Phase 9 — Real Building Content Pipeline
-
-## Goal
-
-Replace temporary building data with representative real content.
-
-## Includes
-
-At least representative examples from:
-
-- residential;
-- business;
-- civic;
-- decor.
-
-## Important Rule
-
-Verify the Blender/runtime art pipeline before producing a large number of buildings.
-
-Do not mass-produce content while asset scale, anchor or orientation is still uncertain.
-
----
-
-# Phase 10 — City Simulation
-
-## Goal
-
-Implement the core city growth loop.
-
-## Order
-
-1. residential potential population;
-2. civic population capacity;
-3. actual population calculation;
-4. business utilization;
-5. business income;
-6. currency updates;
-7. city statistics;
-8. feedback when an important building category is insufficient.
-
-## Important Rule
-
-Simulation should be deterministic and testable outside Phaser where practical.
-
----
-
-# Phase 11 — City UI
-
-## Goal
-
-Expose the working city systems clearly to the player.
-
-## Possible Areas
-
-- currency;
-- population;
-- capacity;
-- income;
-- build controls;
-- selected building information;
-- city statistics;
-- warnings/needs.
-
-## Important Rule
-
-UI displays state and requests actions.
-
-UI must not become the owner of economy or placement rules.
-
----
-
-# Phase 12 — Tower Gameplay Foundation
-
-## Goal
-
-Create one reusable tower-stacking engine.
-
-## Order
-
-1. minimal Tower scene;
-2. moving crane;
-3. floor drop;
-4. landing;
-5. stack progression;
-6. placement accuracy;
-7. failure conditions;
-8. tower camera progression;
-9. shared combo/scoring foundations where appropriate.
-
-## Important Rule
-
-Do not build separate engines for Construction mode and Endless mode.
-
----
-
-# Phase 13 — Construction Tower Mode
-
-## Goal
-
-Use the shared tower engine to construct a City building.
-
-## Includes
-
-- finite required floor count;
-- construction completion;
-- construction quality calculation;
-- construction failure handling;
-- returning a result to City mode;
-- applying quality/result to the placed building.
-
-## Important Rule
-
-Construction-specific rules must configure/orchestrate the shared tower mechanics rather than duplicate them.
-
----
-
-# Phase 14 — Endless Tower Mode
-
-## Goal
-
-Create the standalone tower record mode.
-
-## Includes
-
-- endless progression;
-- score;
-- combo;
-- game over;
-- currency rewards;
-- personal record;
-- persistence;
-- optional revive flow foundation.
-
-## Important Rule
-
-Continue using the same tower gameplay mechanics as Construction mode.
-
----
-
-# Phase 15 — Quests
-
-## Goal
-
-Introduce data-driven objectives and additional progression.
-
-## Includes
-
-- quest definitions;
-- reusable objective types;
-- quest evaluation;
-- progress;
-- rewards;
-- persistence;
-- quest UI.
-
-## Important Rule
-
-Ordinary new quests should normally require data, not new quest-specific classes.
-
----
-
-# Phase 16 — Cosmetics
-
-## Goal
-
-Allow players to customize visual presentation.
-
-## Includes
-
-- cosmetic definitions;
-- ownership;
-- equipping;
-- rendering selected visuals;
-- persistence;
-- cosmetic UI.
-
-## Important Rule
+Add cosmetic definitions, ownership, equipping, rendering selected visuals, persistence, cosmetic UI, City Sway-owned product IDs, entitlement handling, shop UI, and platform-independent purchase requests.
 
 Cosmetics should remain separate from core gameplay effectiveness.
 
----
+## Phase 17 - Browser Platform
 
-# Phase 17 — Shop Foundation
+Goal: provide the default platform implementation for local/browser development.
 
-## Goal
+Add local storage and unsupported-capability handling as needed. The normal game must remain easy to run without a store SDK.
 
-Prepare a platform-independent shop model.
+## Phase 18 - Yandex Games
 
-## Includes
+Goal: integrate the working game with Yandex Games through the platform boundary.
 
-- City Sway-owned product IDs;
-- cosmetic product definitions;
-- entitlement handling;
-- shop UI;
-- platform-independent purchase requests.
+Possible capabilities include initialization, rewarded ads, player data/storage, leaderboards, payments when the shop is ready, and platform lifecycle behavior.
 
-## Important Rule
+## Phase 19 - VK
 
-Do not embed Yandex, RuStore or Huawei purchase APIs into shop gameplay code.
+Goal: integrate the selected VK distribution target.
 
----
+Implement only capabilities required by the actual target and keep VK-specific APIs inside the VK adapter.
 
-# Phase 18 — Browser Platform Implementation
+## Phase 20 - Android Packaging
 
-## Goal
+Goal: package the mature web game for Android distribution.
 
-Provide the default platform implementation used for local/browser development.
+Introduce the selected web-to-native bridge, Android project/configuration, orientation requirements, native lifecycle testing, and performance testing only when this becomes a real roadmap task.
 
-## Includes As Needed
+## Phase 21 - RuStore
 
-- local storage;
-- unsupported capability handling;
-- development-safe platform behavior.
-
-The normal game must remain easy to run without a store SDK.
-
----
-
-# Phase 19 — Yandex Games Integration
-
-## Goal
-
-Integrate the working game with Yandex Games through the platform boundary.
-
-## Possible Capabilities
-
-- initialization;
-- rewarded advertising;
-- player data/storage;
-- leaderboards;
-- payments when the shop is ready;
-- relevant platform lifecycle behavior.
-
-## Important Rule
-
-Do not modify core gameplay architecture to accommodate vendor-specific calls.
-
----
-
-# Phase 20 — VK Integration
-
-## Goal
-
-Integrate the selected VK distribution target.
-
-Only implement capabilities required by the actual target.
-
-Keep VK-specific APIs inside the VK platform adapter.
-
----
-
-# Phase 21 — Android Packaging
-
-## Goal
-
-Package the web game for Android distribution when the core game is sufficiently mature.
-
-## Includes
-
-- selected web-to-native bridge;
-- Android project generation/configuration;
-- portrait/orientation requirements;
-- native lifecycle testing;
-- performance testing.
-
-Do not introduce this complexity during early gameplay development.
-
----
-
-# Phase 22 — RuStore Integration
-
-## Goal
-
-Connect required RuStore services through the Android/platform boundary.
-
-Possible areas include:
-
-- payments;
-- required store SDK functionality.
+Goal: connect required RuStore services through the Android/platform boundary, such as payments or required store SDK functionality.
 
 Keep native/vendor implementation isolated from Phaser gameplay.
 
----
+## Phase 22 - Huawei AppGallery
 
-# Phase 23 — Huawei AppGallery Integration
-
-## Goal
-
-Connect required Huawei/AppGallery services through the Android/platform boundary.
-
-Possible areas include:
-
-- payments;
-- required AppGallery functionality.
+Goal: connect required Huawei/AppGallery services through the Android/platform boundary, such as payments or required AppGallery APIs.
 
 Keep Huawei-specific code isolated.
 
----
+## Phase 23 - Expansion, Polish, Optimization, Release
 
-# Phase 24 — Content Expansion
+After core systems and pipelines are proven, expand residential/business/civic/decor content, quests, cosmetics, and city themes.
 
-## Goal
+Then improve onboarding, feedback, transitions, audio, visual effects, animation, responsive UI, accessibility where appropriate, and performance based on real measurements.
 
-Expand the game after the core systems and pipelines are proven.
+Release preparation includes save compatibility checks, regression testing, production builds, platform requirements, rewarded-ad/payment testing, orientation testing, mobile performance, desktop behavior, loading behavior, and deliberate analytics only if introduced.
 
-May include:
+## Working Rule
 
-- more residential buildings;
-- more business buildings;
-- more civic buildings;
-- decor;
-- more quests;
-- cosmetics;
-- city themes.
-
-Content expansion should primarily use existing systems rather than creating special-case code.
-
----
-
-# Phase 25 — UX, Audio and Visual Polish
-
-## Includes As Appropriate
-
-- onboarding/tutorial;
-- clearer player feedback;
-- transitions;
-- sound effects;
-- music;
-- visual effects;
-- animations;
-- responsive UI refinement;
-- accessibility improvements where appropriate.
-
-Do not hide gameplay problems under visual polish.
-
----
-
-# Phase 26 — Performance and Asset Optimization
-
-## Goal
-
-Optimize based on real measurements.
-
-Possible work includes:
-
-- asset compression;
-- transparent padding reduction;
-- loading strategy;
-- texture memory;
-- sprite batching/atlases where beneficial;
-- object reuse where justified;
-- reducing unnecessary runtime work.
-
-Do not optimize hypothetical bottlenecks before profiling.
-
----
-
-# Phase 27 — Release Preparation
-
-## Includes
-
-- save compatibility checks;
-- regression testing;
-- production builds;
-- platform-specific requirements;
-- rewarded ad testing;
-- payment testing;
-- orientation testing;
-- mobile performance;
-- desktop behavior;
-- loading behavior;
-- error handling;
-- analytics only if intentionally introduced;
-- store metadata/assets outside the game repository workflow as appropriate.
-
----
-
-# Development Rule
-
-Before starting any phase:
-
-1. inspect the current repository;
-2. break the phase into small tasks;
-3. implement one task at a time;
-4. run relevant checks;
-5. manually verify visible behavior;
-6. review the diff;
-7. commit a working checkpoint.
-
-Do not ask Codex to implement an entire phase in one large prompt unless that phase has become trivially small.
+Before starting any phase, inspect the current repository, break the phase into small tasks, implement one task at a time, run relevant checks, manually verify visible behavior when practical, review the diff, and keep a working checkpoint.

@@ -1,295 +1,108 @@
-# City Sway — Game Design
+# City Sway - Game Design
 
-## High-level concept
+This document is the source of truth for what City Sway is as a game. It describes intended product behavior, not necessarily what is already implemented.
 
-City Sway is a cross-platform casual city-building game inspired in part by the classic Nokia game City Bloxx.
+## Concept
 
-The game combines two experiences:
+City Sway is a casual city-building game inspired partly by the classic Nokia game City Bloxx. It combines:
 
-1. building and expanding a persistent isometric city;
-2. a tower-stacking mini-game based on timing and placement accuracy.
+- a persistent isometric city that the player expands over time;
+- a timing-based tower-stacking game used both as a construction activity and as its own Endless Tower mode.
 
-The game should be easy to understand, visually satisfying and suitable for short mobile sessions while also working well on desktop.
+The game should be easy to understand, satisfying in short mobile sessions, and still comfortable on desktop. It should prioritize simple controls, clear feedback, a city worth returning to, visual customization, fast loading, and good mobile performance.
 
-## Platforms
+## Platforms And Orientation
 
-Planned platforms include:
+Initial target direction:
 
+- regular browser builds for development and testing;
 - Yandex Games;
 - VK gaming platforms where appropriate;
 - RuStore;
-- Huawei AppGallery;
-- regular browser development/testing builds.
+- Huawei AppGallery.
 
 Google Play is not an initial target.
 
-The gameplay code should remain platform-independent.
+Mobile is primarily portrait. Desktop is primarily landscape. These layouts must use the same gameplay systems; only presentation, camera, input mapping, and information density should adapt.
 
-## Screen orientation
+## Main Mode: City
 
-Mobile:
-
-- primarily portrait orientation.
-
-Desktop:
-
-- primarily landscape orientation.
-
-The underlying gameplay systems must remain the same.
-
-Responsive layout may reposition, resize or reorganize UI without creating separate mobile and desktop versions of the game logic.
-
----
-
-# Main Mode: City
-
-## Purpose
-
-City mode is the primary game mode.
-
-When the player opens the game, the city is the main destination.
-
-The player owns a persistent isometric city that can be expanded and improved over time.
-
-Primary goals:
+City mode is the main destination when the player opens the game. The player owns a persistent isometric city and works to:
 
 - expand the city;
-- build useful buildings;
-- make the city visually attractive;
+- place useful and attractive buildings;
 - grow population;
 - increase income;
 - complete quests;
 - earn currency;
-- unlock or acquire additional visual content.
+- unlock or acquire visual content.
 
-## City grid
+The city is built on a logical grid and should be expandable in multiple directions. Early gameplay may display each building as one placement cell for simplicity, but the actual footprint may already be larger, such as `3x3`. The data and placement architecture must preserve footprint dimensions and must not assume that all buildings are square; future buildings may be rectangular or irregular.
 
-The city is built on a logical grid.
+Roads are part of city construction and should affect placement/access rules when implemented. Road logic must remain separate from building definitions and economy formulas.
 
-Initial buildings may all occupy one large 1x1 cell.
+The player should eventually be able to place, move, rotate, and delete buildings. Rotation may switch between available rendered orientations rather than rotate a sprite in realtime.
 
-The architecture must still support a footprint concept so that future buildings can occupy different dimensions if required.
+## Building Categories And Economy Loop
 
-The city should be expandable in multiple directions.
+Use these building categories consistently:
 
-Roads and buildings occupy or interact with grid cells according to placement rules.
+- `residential`: increases potential population;
+- `civic`: increases supported population capacity;
+- `business`: generates income based on available population/business utilization;
+- `decor`: provides visual customization and is not required for the basic growth loop.
 
-## Buildings
+Core relationship:
 
-Buildings belong to four main gameplay categories.
+```text
+residential buildings -> potential population
+civic buildings -> supported population capacity
+actual population -> business demand / utilization
+business buildings -> income
+```
 
-### Residential
+Successful city growth requires balancing residential, civic, and business construction. Exact formulas belong in balance/content data and deterministic simulation systems, not in this document.
 
-Residential buildings increase potential population.
+## Tower Gameplay
 
-Examples may include houses and apartment buildings.
+Constructing an appropriate City building can launch tower-stacking gameplay. The player drops a required number of floors from a moving crane; placement accuracy affects the resulting building quality.
 
-### Business
+Endless Tower is a separate mode that uses the same tower gameplay foundation. The player stacks floors as long as possible, builds combo through accurate placement, earns score/currency, and may later use optional rewarded-ad revives.
 
-Business buildings generate income.
+City Construction and Endless Tower must not duplicate tower mechanics. They configure or orchestrate the same shared engine with different goals, completion rules, rewards, and failure handling.
 
-Their effective income depends on the population available to use them.
+## Quests And Currency
 
-A city with insufficient population should not receive the theoretical maximum income from all businesses.
-
-### Civic
-
-Civic/public buildings increase the city's capacity to support population.
-
-Examples may include schools and other public services.
-
-Population growth is limited when civic capacity is insufficient.
-
-### Decor
-
-Decorative buildings and objects primarily improve visual customization.
-
-Decor is not required for the basic economic growth loop.
-
-## Core city relationship
-
-The main simulation relationship is:
-
-Residential buildings
-→ potential population
-
-Civic buildings
-→ supported population capacity
-
-Actual population
-→ business demand / utilization
-
-Business buildings
-→ income
-
-Therefore successful city growth requires a balance between residential, civic and business construction.
-
-Exact formulas belong to balance/content data and simulation systems rather than this document.
-
-## Roads
-
-Roads are an important part of city construction.
-
-Buildings are intended to be placed in relation to roads according to placement rules defined during implementation.
-
-Road implementation should remain separate from building data and economy logic.
-
-## Building actions
-
-The player should eventually be able to:
-
-- place buildings;
-- move buildings;
-- rotate buildings;
-- delete buildings.
-
-Rotation may correspond to swapping available rendered orientations rather than arbitrary realtime 3D rotation.
-
-## Building construction mini-game
-
-Constructing an appropriate building launches the tower-stacking gameplay.
-
-The player drops the required number of floors using a moving crane.
-
-The objective is to align floors as accurately as possible.
-
-The quality of the player's stacking performance affects the resulting building quality.
-
-The city construction version of this gameplay must reuse the same core tower mechanics as Endless Tower mode.
-
-It must not be implemented as a separate duplicated mini-game.
-
----
-
-# Endless Tower Mode
-
-Endless Tower is a separate game mode built on the same tower-stacking engine.
-
-The player continues stacking floors for as long as possible.
-
-Goals include:
-
-- reaching a high score;
-- maintaining accurate floor placement;
-- building combo;
-- earning currency.
-
-Accurate consecutive placement increases combo and rewards.
-
-The mode may support optional rewarded-ad revives according to monetization rules.
-
----
-
-# Quests
-
-The game includes quests that provide additional objectives and currency rewards.
-
-Examples of quest concepts:
+Quests provide extra objectives and currency rewards. Normal quest definitions should be data-driven and use reusable objective logic, for example:
 
 - construct a specific building;
+- build a number of buildings in a category;
 - reach a population target;
-- construct a number of buildings;
-- achieve another measurable city milestone.
+- reach a tower score or other city milestone.
 
-Quest definitions should be data-driven.
+Currency is earnable through city income, quests, Endless Tower performance, and optional rewarded advertising. Tunable reward and economy values must live in balance/content data.
 
-Adding a normal quest should not require creating a new quest-specific class.
+## Monetization
 
----
+Monetization is primarily cosmetic rather than pay-to-win. Paid content should focus on presentation, such as building styles, skins, city themes, or other visual customization.
 
-# Currency
+Advertising is voluntary. Planned uses include optional rewarded currency and rewarded revives, potentially with a limited number of revives. Forced interstitial advertising is outside the initial design and requires an explicit future product decision.
 
-The game uses earnable currency for progression and construction.
+## Visual Direction
 
-Currency can be obtained through gameplay such as:
+The city uses a 2D/2.5D isometric-style view. Buildings are modeled in Blender and rendered as transparent runtime sprites for Phaser. Realtime 3D is not part of the initial product direction.
 
-- city income;
-- quests;
-- Endless Tower performance;
-- optional rewarded advertising.
+Visual assets should share consistent camera/projection, scale, lighting, orientation, and ground-anchor conventions. See `docs/CONTENT_ASSETS.md` for the asset pipeline rules.
 
-Exact balance values must not be hard-coded into unrelated gameplay systems.
+## Initial Non-Goals
 
----
-
-# Monetization
-
-The monetization philosophy is primarily cosmetic rather than pay-to-win.
-
-Purchases should focus on visual customization such as:
-
-- building visual styles;
-- building skins;
-- city visual themes;
-- other cosmetic presentation.
-
-Paid content should not provide an unfair gameplay advantage.
-
-## Advertising
-
-Advertising should be voluntary.
-
-Planned uses include:
-
-- rewarded revive, potentially with a limited number of revives;
-- optional rewarded currency.
-
-Do not introduce forced interstitial advertising into the core experience without an explicit future product decision.
-
----
-
-# Visual direction
-
-The city is shown using an isometric-style camera approximately around a 45-degree viewing angle.
-
-Buildings are modeled in Blender and rendered as transparent 2D sprites.
-
-The final game is 2D/2.5D rather than realtime 3D.
-
-Visual assets should maintain a consistent:
-
-- camera;
-- projection;
-- lighting;
-- scale;
-- orientation;
-- ground contact point.
-
-See `ART_PIPELINE.md`.
-
----
-
-# Product principles
-
-City Sway should prioritize:
-
-- simple controls;
-- clear visual feedback;
-- satisfying building placement;
-- short understandable gameplay loops;
-- a city worth returning to;
-- visual customization;
-- maintainable code;
-- fast loading;
-- good mobile performance.
-
-Avoid adding complexity only because traditional city-building games contain it.
-
-This is not intended to begin as a highly realistic city simulation.
-
----
-
-# Non-goals for the initial version
-
-The initial architecture should not assume that the game requires:
+Do not add these unless a later explicit product decision changes the direction:
 
 - multiplayer;
 - realtime 3D;
-- a server-authoritative simulation;
+- server-authoritative simulation;
 - complex citizen AI;
 - individual pedestrian simulation;
 - complex traffic simulation;
-- React or another application framework;
-- a backend before one is actually needed.
-
-Future product decisions may change these assumptions, but they must not be implemented speculatively.
+- a backend before it is needed;
+- another application/UI framework.

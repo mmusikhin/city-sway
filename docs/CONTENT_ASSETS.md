@@ -1,0 +1,137 @@
+# City Sway - Content And Assets
+
+This document is the source of truth for data-driven content and the Blender-to-runtime asset pipeline.
+
+## Data-Driven Content
+
+Buildings, quests, cosmetics, and tunable balance values should primarily be data. Normal content additions should add definitions and assets, not new one-off gameplay classes.
+
+Persistent content uses stable machine-readable IDs:
+
+```text
+res_house_small
+business_shop_small
+civic_school_basic
+decor_fountain_round
+```
+
+A stable ID is not a display name, translated string, or asset filename. Once an ID may exist in player saves, do not rename it casually.
+
+## Building Categories
+
+Use these terms consistently:
+
+- `residential`;
+- `business`;
+- `civic`;
+- `decor`.
+
+Do not create duplicate names such as `public`, `community`, or `service` for the same `civic` concept unless the game design intentionally adds a different category.
+
+## Building Definitions And Instances
+
+A building definition describes a type of building. It may eventually include:
+
+- stable ID;
+- category;
+- display/localization key;
+- construction cost;
+- footprint;
+- gameplay values;
+- construction requirements;
+- visual asset information;
+- unlock conditions;
+- cosmetic relationships.
+
+Only add fields when they are actually needed.
+
+A placed building instance describes one building in one player's city. It may eventually include:
+
+- unique instance ID;
+- building definition ID;
+- logical grid position;
+- logical orientation;
+- construction quality;
+- instance-specific state.
+
+Do not copy static definition data such as price, base capacity, display name, or asset path into every placed instance unless there is a deliberate versioning reason.
+
+Construction quality belongs to the placed instance. Two buildings of the same definition may have different quality; do not create separate building types only for quality levels.
+
+## Footprints And Orientation
+
+Every placeable building conceptually has a footprint. Early gameplay may display each building as one placement cell for simplicity, but the actual footprint may already be larger, such as `3x3`. The model must keep footprint dimensions and must not assume square buildings; future content may be rectangular or irregular. Do not implement complex multi-cell placement before it becomes a real requirement.
+
+Orientation is logical game data, such as `orientation: 0` or a typed equivalent. Rendering/content resolution maps `building ID + orientation` to the correct sprite. Placement and simulation logic must not branch on physical filenames.
+
+## Category Rules
+
+- Residential buildings contribute to potential population.
+- Civic buildings increase supported population capacity.
+- Business buildings generate income through the generic economy simulation, with effective utilization depending on available population.
+- Decor is primarily visual and should not be required for the basic city growth loop unless the game design changes.
+
+Ordinary buildings in these categories should use shared systems. Add unique behavior only when the design genuinely requires it.
+
+## Quests
+
+Normal quests are data-driven. A quest definition may eventually include stable quest ID, objective type, objective parameters, reward, and display/localization information.
+
+Reusable objective concepts include building specific content, building N items in a category, reaching population or currency targets, and reaching tower-score milestones. Player save data stores quest progress/state by stable quest ID; quest definitions are not modified to represent one player's progress.
+
+## Cosmetics And Paid Content
+
+Cosmetics affect presentation, such as building appearance, visual style, city theme, or UI/shop preview art. They should not alter core gameplay effectiveness unless monetization philosophy explicitly changes.
+
+City Sway-owned cosmetic/product IDs must remain separate from store-specific product identifiers. Platform adapters map project IDs to Yandex, RuStore, Huawei, or other store IDs.
+
+## Balance Ownership
+
+Tunable values belong in clear content or balance ownership areas: city balance, economy balance, tower balance, and reward balance. Avoid scattering gameplay values through Phaser scenes, UI, input, or rendering code.
+
+Typed local configuration is enough initially. Do not build remote configuration or elaborate validation infrastructure before content volume justifies it.
+
+As content grows, add validation for duplicate stable IDs, invalid categories/footprints, broken references, impossible numeric values, missing required assets, and quests/cosmetics that reference nonexistent content.
+
+## Source Art Vs Runtime Assets
+
+Buildings are modeled in Blender and rendered as transparent 2D/2.5D runtime assets for Phaser.
+
+Editable source art and game-ready runtime assets must stay separate. If/when source-art folders are introduced, use a structure conceptually like:
+
+```text
+art/
+  blender/
+  textures/
+  ui-source/
+  renders/
+```
+
+Runtime assets loaded by the game belong under `public/assets/`. Do not ship `.blend`, `.psd`, large source textures, or working renders as runtime assets unless there is an explicit reason.
+
+The Blender/source file is the master asset. Optimized PNG/WebP runtime sprites are outputs that should be regenerable when resolution, compression, lighting, or orientation rules change.
+
+## Visual Consistency
+
+Buildings in the same city style should share camera/projection, scale, lighting, color treatment, shadow treatment, ground alignment, render resolution conventions, and orientation naming.
+
+The city uses an isometric-like view with the camera approximately around a 45-degree horizontal orientation. Final Blender camera/projection, sprite scale, ground anchor, lighting, shadows, padding, and runtime resolution must be verified in the real Phaser grid before mass-producing buildings.
+
+Every building needs a reliable ground-placement anchor based on the logical footprint, not the visual center of the rendered image.
+
+## Runtime Asset Rules
+
+- Use transparent backgrounds for building renders.
+- Avoid excessive transparent padding, but do not crop shadows or effects accidentally.
+- Rotation switches between rendered orientations. Do not geometrically rotate an isometric building PNG if that breaks perspective.
+- Use systematic orientation names such as `orientation_0`, `orientation_1`, and extend consistently if more orientations are needed.
+- Use predictable runtime filenames that describe the asset, not revision history such as `final2` or `fixed_final`.
+- Gameplay uses stable asset keys or structured content references, not repeated physical paths.
+- World sprites and UI/shop preview images may be separate assets when their requirements differ.
+- Optimize after representative assets exist and real measurements show a need. Texture atlases are optional, not automatic.
+
+## Content Growth
+
+Before producing a large building library, prove the full pipeline with representative assets: a small house, tall building, wide `1x1`, detailed building, civic building, and simple decor object.
+
+Adding an ordinary building should eventually require runtime art assets, a building definition, and display/localization data when applicable. It should not require edits across City scene orchestration, generic placement, save infrastructure, platform adapters, or generic simulation.
