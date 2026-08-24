@@ -13,6 +13,7 @@ type CityCameraInputOptions = {
     readonly scene: Scene;
     readonly camera: Cameras.Scene2D.Camera;
     readonly onCameraChanged?: (pointer?: Input.Pointer) => void;
+    readonly shouldHandlePointer?: (pointer: Input.Pointer) => boolean;
     readonly config?: CityCameraConfig;
 };
 
@@ -20,6 +21,7 @@ export class CityCameraInputController {
     private readonly scene: Scene;
     private readonly camera: Cameras.Scene2D.Camera;
     private readonly onCameraChanged?: (pointer?: Input.Pointer) => void;
+    private readonly shouldHandlePointer: (pointer: Input.Pointer) => boolean;
     private readonly config: CityCameraConfig;
     private lastPinchDistance?: number;
 
@@ -27,6 +29,7 @@ export class CityCameraInputController {
         this.scene = options.scene;
         this.camera = options.camera;
         this.onCameraChanged = options.onCameraChanged;
+        this.shouldHandlePointer = options.shouldHandlePointer ?? (() => true);
         this.config = options.config ?? cityCameraConfig;
     }
 
@@ -45,9 +48,22 @@ export class CityCameraInputController {
     }
 
     private handlePointerMove(pointer: Input.Pointer) {
+        if (!this.shouldHandlePointer(pointer)) {
+            this.lastPinchDistance = undefined;
+            return;
+        }
+
         const activeTouchPointers = this.getActiveTouchPointers();
 
         if (activeTouchPointers.length >= 2) {
+            if (
+                !this.shouldHandlePointer(activeTouchPointers[0]) ||
+                !this.shouldHandlePointer(activeTouchPointers[1])
+            ) {
+                this.lastPinchDistance = undefined;
+                return;
+            }
+
             this.handlePinch(activeTouchPointers[0], activeTouchPointers[1]);
             return;
         }

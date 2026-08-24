@@ -30,6 +30,7 @@ src/
         phaserCityCameraInput.ts
       buildings/
         buildingContent.ts
+        buildingEditing.ts
         buildingPlacement.ts
         buildingRenderer.ts
         buildingTypes.ts
@@ -38,7 +39,7 @@ src/
         isometricGrid.ts
 ```
 
-The current implemented City feature is a logical isometric grid with temporary debug rendering, camera/input foundation, and a first data-driven temporary building pipeline. Roads, Tower, economy, persistence, and platform modules are planned architecture, not current implementation.
+The current implemented City feature is a logical isometric grid with temporary debug rendering, camera/input foundation, first data-driven temporary building pipeline, and temporary icon-based building edit controls. Roads, Tower, economy, persistence, and platform modules are planned architecture, not current implementation.
 
 ## Growth Direction
 
@@ -140,7 +141,7 @@ Building content rules live in `docs/CONTENT_ASSETS.md`. Architecture must prese
 - logical orientation is separate from asset filenames;
 - normal buildings should be data, not one TypeScript class per building.
 
-The current implementation keeps these boundaries in `src/features/city/buildings/`. Placement validation is pure gameplay logic and uses logical grid cells only; Phaser rendering reconstructs sprites from placed state and definitions. Building sprites anchor to the bottom center of their logical footprint, while per-asset `scale` and sprite origin stay in content metadata.
+The current implementation keeps these boundaries in `src/features/city/buildings/`. Placement validation and edit operations are pure gameplay logic and use logical grid cells only. Selection and edit-mode UI are temporary scene/input state. Edit icons are fixed screen HUD controls, not world objects. Editing uses a temporary placed-building draft: confirm commits serializable data, cancel discards it. Phaser rendering reconstructs sprites from placed state and definitions. Building sprites anchor to the bottom center of their logical footprint, while per-asset `scale` and sprite origin stay in content metadata.
 
 Roads belong to the City feature but remain separate from building definitions and economy formulas. Do not implement complex traffic simulation unless the game design explicitly needs it.
 

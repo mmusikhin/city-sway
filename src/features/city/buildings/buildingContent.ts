@@ -11,7 +11,8 @@ export const testHouseDefinition = {
         key: TEST_HOUSE_ASSET_KEY,
         path: TEST_HOUSE_ASSET_PATH,
         anchor: { x: 0.5, y: 1 },
-        scale: 0.62
+        scale: 0.62,
+        flipXOrientations: [1, 3]
     }
 } satisfies BuildingDefinition;
 

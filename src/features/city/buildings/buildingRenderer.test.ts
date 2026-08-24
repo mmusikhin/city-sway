@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IsometricGridConfig } from '../grid/isometricGrid';
-import { getBuildingWorldAnchorPoint } from './buildingRenderer';
+import { getBuildingWorldAnchorPoint, shouldFlipBuildingSpriteX } from './buildingRenderer';
 import type { BuildingDefinition, PlacedBuilding } from './buildingTypes';
 
 const testGrid = {
@@ -67,5 +67,32 @@ describe('building rendering geometry', () => {
             x: 132,
             y: 277.5
         });
+    });
+
+    it('uses asset metadata to mirror selected logical orientations', () => {
+        const mirroredBuilding = {
+            ...singleCellBuilding,
+            asset: {
+                ...singleCellBuilding.asset,
+                flipXOrientations: [1, 3]
+            }
+        } satisfies BuildingDefinition;
+
+        expect(
+            shouldFlipBuildingSpriteX(mirroredBuilding, {
+                instanceId: 'placed',
+                definitionId: mirroredBuilding.id,
+                origin: { x: 0, y: 0 },
+                orientation: 1
+            })
+        ).toBe(true);
+        expect(
+            shouldFlipBuildingSpriteX(mirroredBuilding, {
+                instanceId: 'placed',
+                definitionId: mirroredBuilding.id,
+                origin: { x: 0, y: 0 },
+                orientation: 2
+            })
+        ).toBe(false);
     });
 });

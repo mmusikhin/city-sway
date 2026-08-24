@@ -58,13 +58,13 @@ Do not copy static definition data such as price, base capacity, display name, o
 
 Construction quality belongs to the placed instance. Two buildings of the same definition may have different quality; do not create separate building types only for quality levels.
 
-Current implementation note: `src/features/city/buildings/buildingContent.ts` contains one temporary test definition, `test_house`, loaded from `public/assets/city/buildings/test-house.png`. It proves the pipeline only and is not final content. For the current early game, this test house uses a `1x1` gameplay footprint so the player sees it as one grid cell; its sprite scale/anchor are content metadata, not renderer logic. The placement code still supports larger and irregular footprints for future buildings.
+Current implementation note: `src/features/city/buildings/buildingContent.ts` contains one temporary test definition, `test_house`, loaded from `public/assets/city/buildings/test-house.png`. It proves the pipeline only and is not final content. For the current early game, this test house uses a `1x1` gameplay footprint so the player sees it as one grid cell; its sprite scale, anchor, and temporary mirrored orientations are content metadata, not placement logic. The placement code still supports larger and irregular footprints for future buildings.
 
 ## Footprints And Orientation
 
 Every placeable building conceptually has a footprint. Early gameplay may display each building as one placement cell for simplicity, but the actual footprint may already be larger, such as `3x3`. The model must keep footprint dimensions and must not assume square buildings; future content may be rectangular or irregular. Keep footprint handling minimal until content needs more: validate occupied cells now, postpone advanced preview/editing rules until they become real requirements.
 
-Orientation is logical game data, such as `orientation: 0` or a typed equivalent. Rendering/content resolution maps `building ID + orientation` to the correct sprite. Placement and simulation logic must not branch on physical filenames.
+Orientation is logical game data, such as `orientation: 0` or a typed equivalent. Rendering/content resolution maps `building ID + orientation` to the correct sprite or temporary mirror rule. Placement and simulation logic must not branch on physical filenames.
 
 ## Category Rules
 
@@ -118,6 +118,18 @@ The Blender/source file is the master asset. Optimized PNG/WebP runtime sprites 
 UI style, visual design, fonts, and final image assets are directed by the user. Codex should not choose final fonts, UI art, branding, icons, or decorative images unless the user explicitly asks for a temporary placeholder or gives a concrete direction.
 
 When a task depends on visual assets, use files the user has placed in the project, normally under `public/assets/` for runtime assets. If required assets are missing, ask for them or use a clearly temporary placeholder only when that keeps the current phase moving.
+
+Temporary building edit UI runtime assets live in `public/assets/ui/building-edit/`:
+
+- `move.png`: enters building edit mode after a selected building is centered.
+- `confirm.png`: check mark; applies edit changes and exits edit mode.
+- `rotate.png`: rotation arrow; rotates the selected building.
+- `delete.png`: trash can; deletes the selected building.
+- `cancel.png`: cross mark; exits edit mode without applying temporary edit changes.
+
+In building edit mode, moving is done by dragging the selected building itself. `move.png` is only the entry button for edit mode. These icons are fixed bottom HUD controls centered horizontally above the viewport safe margin; they must not move or scale with the city camera.
+
+Use transparent PNGs for runtime, preferably `128x128` pixels each, with the symbol centered and consistent across all five icons. The game may display them smaller, usually around `48-56` pixels, with a touch target around `56-64` pixels. Do not include text in these icon files. SVG is fine as editable source art if introduced later, but keep source SVGs outside `public/assets/`; the current Phaser runtime should load PNGs unless there is a clear reason to change the UI asset pipeline.
 
 ## Visual Consistency
 

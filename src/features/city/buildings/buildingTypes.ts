@@ -14,6 +14,7 @@ export type BuildingAssetReference = {
     readonly path: string;
     readonly anchor: SpriteAnchor;
     readonly scale?: number;
+    readonly flipXOrientations?: readonly BuildingOrientation[];
 };
 
 export type BuildingDefinition = {

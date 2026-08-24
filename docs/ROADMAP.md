@@ -4,7 +4,7 @@ This roadmap defines development order, not release dates. Break each phase into
 
 ## Current State
 
-Current roadmap phase: Phase 6 - Building Interaction.
+Current roadmap phase: Phase 7 - Persistence Foundation.
 
 Phase 0 is complete: Phaser + TypeScript + Vite setup, concise docs, project metadata, dev/build scripts, typecheck, Biome formatting/linting, Vitest unit test setup, and production build verification are in place.
 
@@ -17,6 +17,8 @@ Phase 3 is complete: the City feature has logical grid configuration, centralize
 Phase 4 is complete: the City scene supports desktop drag pan, mouse-wheel zoom, mobile drag, pinch zoom, camera bounds, and pointer-to-grid picking through camera world coordinates.
 
 Phase 5 is complete: the City feature has the first data-driven temporary building, serializable placed building state, footprint validation, occupied-cell debug rendering, asset preload, and Phaser building rendering. The current test house is player-facing `1x1`; the placement model already supports larger and irregular future footprints.
+
+Phase 6 is complete: placed buildings can be selected, centered by camera pan, moved to valid cells, rotated through logical orientation values, and deleted through temporary icon-based controls. Edit mode uses a temporary serializable draft: confirm applies changes, cancel discards them. Final UI style is still user-directed and not implemented yet.
 
 Roads, economy, Tower, save, and platform systems are not implemented yet.
 
@@ -82,9 +84,11 @@ Do not add a full building catalog yet.
 
 ## Phase 6 - Building Interaction
 
+Status: complete.
+
 Goal: let the player edit placed buildings.
 
-Add selection, move, rotate, and delete. Temporary drag/preview state must not corrupt persistent city state. Rotation uses logical orientation, and asset resolution stays outside placement logic.
+Add selection, move, rotate, and delete. Temporary drag/preview state must not corrupt persistent city state. Rotation uses logical orientation, and asset resolution stays outside placement logic. Selection shows an edit-entry icon; actual movement starts only after entering edit mode.
 
 ## Phase 7 - Persistence Foundation
 
@@ -210,4 +214,4 @@ Release preparation includes save compatibility checks, regression testing, prod
 
 ## Working Rule
 
-Before starting any phase, inspect the current repository, break the phase into small tasks, implement one task at a time, run relevant checks, manually verify visible behavior when practical, review the diff, and keep a working checkpoint.
+Before starting any phase, inspect the current repository, break the phase into small tasks, implement one task at a time, and keep verification proportional to the change. By default, run only the most relevant low-cost checks, such as TypeScript or focused unit tests for touched pure logic. Leave visual/browser verification to the user unless they request it or the change is too risky to hand off without it. Review the diff for unrelated edits and keep a working checkpoint.

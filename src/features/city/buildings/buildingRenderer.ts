@@ -10,9 +10,15 @@ type RenderPlacedBuildingsOptions = {
     readonly definitionsById: ReadonlyMap<string, BuildingDefinition>;
     readonly grid: IsometricGridConfig;
     readonly origin: ScreenCoordinate;
+    readonly selectedInstanceId?: string;
 };
 
 const buildingDepthBase = 1000;
+
+export const shouldFlipBuildingSpriteX = (
+    definition: BuildingDefinition,
+    placedBuilding: PlacedBuilding
+) => definition.asset.flipXOrientations?.includes(placedBuilding.orientation) ?? false;
 
 export const getBuildingWorldAnchorPoint = (
     definition: BuildingDefinition,
@@ -39,7 +45,7 @@ export const getBuildingWorldAnchorPoint = (
 export const renderPlacedBuildings = (
     options: RenderPlacedBuildingsOptions
 ): GameObjects.Image[] => {
-    const { scene, placedBuildings, definitionsById, grid, origin } = options;
+    const { scene, placedBuildings, definitionsById, grid, origin, selectedInstanceId } = options;
     const sprites: GameObjects.Image[] = [];
 
     for (const placedBuilding of placedBuildings) {
@@ -58,6 +64,14 @@ export const renderPlacedBuildings = (
 
         if (definition.asset.scale !== undefined) {
             sprite.setScale(definition.asset.scale);
+        }
+
+        if (shouldFlipBuildingSpriteX(definition, placedBuilding)) {
+            sprite.setFlipX(true);
+        }
+
+        if (placedBuilding.instanceId === selectedInstanceId) {
+            sprite.setTint(0xfff1a8);
         }
 
         sprites.push(sprite);

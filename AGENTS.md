@@ -8,7 +8,7 @@ City Sway is a cross-platform casual city-building game built with Phaser, TypeS
 - `src/game/main.ts` owns the current Phaser config and scene registration.
 - `src/game/responsive.ts` contains shared viewport sizing/orientation helpers for Phaser scenes.
 - `src/game/scenes/` currently contains minimal responsive Phaser scenes: `Boot`, `Preloader`, `City`, plus stable scene keys.
-- `src/features/city/buildings/` owns the first data-driven building definition, serializable placed building state, footprint validation, and Phaser building rendering.
+- `src/features/city/buildings/` owns the first data-driven building definition, serializable placed building state, footprint validation, temporary building editing, and Phaser building rendering.
 - `src/features/city/camera/` owns City camera pan/zoom math and the current Phaser input adapter.
 - `src/features/city/grid/` owns the City logical isometric grid, coordinate conversion, and temporary debug grid rendering.
 - `public/assets/` contains runtime assets loaded by Phaser.
@@ -20,7 +20,7 @@ City Sway is a cross-platform casual city-building game built with Phaser, TypeS
 
 ## Current State
 
-Phase 5 first building pipeline is complete. The project has a fullscreen responsive `City` scene with a navigable temporary debug isometric grid, one temporary data-driven test building, footprint validation, and Phaser rendering. Roads, economy, Tower, persistence, and platform systems are planned decisions, not implemented systems unless the code shows otherwise.
+Phase 6 building interaction is complete. The project has a fullscreen responsive `City` scene with a navigable temporary debug isometric grid, one temporary data-driven test building, footprint validation, rendering, and temporary icon-based building selection/edit controls. Roads, economy, Tower, persistence, and platform systems are planned decisions, not implemented systems unless the code shows otherwise.
 
 ## What To Read
 
@@ -30,7 +30,7 @@ Phase 5 first building pipeline is complete. The project has a fullscreen respon
 - Saves, migrations, storage, ads, payments, platform adapters: `docs/PERSISTENCE_PLATFORM.md`.
 - Current development order and what not to build yet: `docs/ROADMAP.md`.
 
-For non-trivial changes, inspect the relevant implementation and `package.json` before coding. Use the smallest change that satisfies the task, add focused tests for important pure logic when practical, run the checks that actually exist, and review the diff for unrelated edits.
+For non-trivial changes, inspect the relevant implementation and `package.json` before coding. Use the smallest change that satisfies the task, add focused tests only for important pure logic when practical, and run only the cheapest relevant checks for the files touched. Prefer a quick diff review over broad verification. Do not run browser automation, screenshot checks, full builds, or the full test suite unless the user asks for it, the change is high-risk, or a targeted check fails and needs deeper diagnosis.
 
 ## Global Rules
 

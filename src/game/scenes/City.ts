@@ -1,4 +1,4 @@
-import type { GameObjects, Input } from 'phaser';
+import type { Cameras, GameObjects, Input } from 'phaser';
 import { Scale, Scene } from 'phaser';
 import {
     buildingDefinitionsById,
@@ -6,12 +6,29 @@ import {
     testHouseDefinition
 } from '../../features/city/buildings/buildingContent';
 import {
+    deletePlacedBuilding,
+    findPlacedBuildingAtCell,
+    movePlacedBuilding,
+    rotatePlacedBuilding
+} from '../../features/city/buildings/buildingEditing';
+import {
+    type BuildingEditUiAction,
+    buildingEditUiIconDefinitionByAction
+} from '../../features/city/buildings/buildingEditUiContent';
+import {
     createPlacedBuilding,
+    getBuildingFootprintCells,
     getOccupiedCellsForBuildings,
     validateBuildingPlacement
 } from '../../features/city/buildings/buildingPlacement';
-import { renderPlacedBuildings } from '../../features/city/buildings/buildingRenderer';
-import type { PlacedBuilding } from '../../features/city/buildings/buildingTypes';
+import {
+    getBuildingWorldAnchorPoint,
+    renderPlacedBuildings
+} from '../../features/city/buildings/buildingRenderer';
+import type {
+    BuildingDefinition,
+    PlacedBuilding
+} from '../../features/city/buildings/buildingTypes';
 import { cityCameraConfig } from '../../features/city/camera/cityCamera';
 import { CityCameraInputController } from '../../features/city/camera/phaserCityCameraInput';
 import { drawIsometricDebugGrid } from '../../features/city/grid/debugGridRenderer';
@@ -27,26 +44,39 @@ import {
 import { getViewportLayout } from '../responsive';
 import { SceneKey } from './sceneKeys';
 
+type CityBuildingEditMode = 'idle' | 'selected' | 'editing';
+
+type BuildingDragState = {
+    readonly originOffset: GridCoordinate;
+};
+
 export class City extends Scene {
+    private static readonly editIconDisplaySize = 56;
+    private static readonly editIconSpacing = 68;
+    private static readonly editIconBottomInset = 24;
+    private static readonly editUiDepth = 10_000;
     private static readonly maximumPlacementClickDistance = 8;
 
-    private debugGrid?: GameObjects.Graphics;
+    private buildingDragState?: BuildingDragState;
     private buildingSprites: GameObjects.Image[] = [];
     private cameraInput?: CityCameraInputController;
+    private debugGrid?: GameObjects.Graphics;
+    private editDraftBuildings?: PlacedBuilding[];
+    private editMode: CityBuildingEditMode = 'idle';
+    private editUiCamera?: Cameras.Scene2D.Camera;
+    private editUiSprites: GameObjects.Image[] = [];
     private hasCenteredCamera = false;
+    private highlightedCell?: GridCoordinate;
+    private ignoreNextWorldPointerUp = false;
+    private isEditUiPointerActive = false;
     private isMultiPointerGesture = false;
+    private nextBuildingIndex = initialPlacedBuildings.length + 1;
     private readonly gridOrigin: ScreenCoordinate = getCenteredGridOrigin(cityGridConfig, {
         x: 0,
         y: 0
     });
-    private highlightedCell?: GridCoordinate;
-    private nextBuildingIndex = initialPlacedBuildings.length + 1;
-    private placedBuildings: PlacedBuilding[] = initialPlacedBuildings.map((building) => ({
-        instanceId: building.instanceId,
-        definitionId: building.definitionId,
-        origin: { ...building.origin },
-        orientation: building.orientation
-    }));
+    private placedBuildings: PlacedBuilding[] = this.clonePlacedBuildings(initialPlacedBuildings);
+    private selectedInstanceId?: string;
 
     constructor() {
         super(SceneKey.City);
@@ -59,6 +89,8 @@ export class City extends Scene {
         this.cameraInput = new CityCameraInputController({
             scene: this,
             camera: this.cameras.main,
+            shouldHandlePointer: () =>
+                this.buildingDragState === undefined && !this.isEditUiPointerActive,
             onCameraChanged: (pointer) => {
                 this.updateHighlightedCell(pointer ?? this.input.activePointer);
             }
@@ -69,12 +101,15 @@ export class City extends Scene {
         this.input.on('pointerdown', this.handlePointerDown, this);
         this.input.on('pointermove', this.handlePointerMove, this);
         this.input.on('pointerup', this.handlePointerUp, this);
+        this.input.keyboard?.on('keydown', this.handleKeyDown, this);
         this.events.once('shutdown', () => {
             this.scale.off(Scale.Events.RESIZE, this.layoutScene, this);
             this.input.off('pointerdown', this.handlePointerDown, this);
             this.input.off('pointermove', this.handlePointerMove, this);
             this.input.off('pointerup', this.handlePointerUp, this);
+            this.input.keyboard?.off('keydown', this.handleKeyDown, this);
             this.cameraInput?.destroy();
+            this.destroyEditUi();
         });
 
         this.layoutScene();
@@ -85,6 +120,7 @@ export class City extends Scene {
         const camera = this.cameras.main;
 
         camera.setViewport(0, 0, layout.width, layout.height);
+        this.configureEditUiCamera(layout);
         this.configureCameraBounds(layout);
 
         if (!this.hasCenteredCamera) {
@@ -95,8 +131,7 @@ export class City extends Scene {
             camera.setScroll(camera.clampX(camera.scrollX), camera.clampY(camera.scrollY));
         }
 
-        this.drawGrid();
-        this.renderBuildings();
+        this.refreshCityView();
         this.updateHighlightedCell(this.input.activePointer);
     }
 
@@ -115,19 +150,54 @@ export class City extends Scene {
     }
 
     private handlePointerDown(pointer: Input.Pointer) {
+        if (this.ignoreNextWorldPointerUp || this.isEditUiPointerActive) {
+            return;
+        }
+
         this.isMultiPointerGesture = this.getActivePointerCount() > 1;
+
+        if (this.isMultiPointerGesture) {
+            this.buildingDragState = undefined;
+            this.updateHighlightedCell(pointer);
+            return;
+        }
+
+        const cell = this.getGridCellFromPointer(pointer);
+
+        if (this.editMode === 'editing' && cell) {
+            this.tryStartBuildingDrag(cell);
+            return;
+        }
+
         this.updateHighlightedCell(pointer);
     }
 
     private handlePointerMove(pointer: Input.Pointer) {
         if (this.getActivePointerCount() > 1) {
             this.isMultiPointerGesture = true;
+            this.buildingDragState = undefined;
+        }
+
+        if (this.buildingDragState) {
+            this.dragSelectedBuildingToPointer(pointer);
+            return;
         }
 
         this.updateHighlightedCell(pointer);
     }
 
     private handlePointerUp(pointer: Input.Pointer) {
+        if (this.ignoreNextWorldPointerUp || this.isEditUiPointerActive) {
+            this.ignoreNextWorldPointerUp = false;
+            this.isEditUiPointerActive = false;
+            return;
+        }
+
+        if (this.buildingDragState) {
+            this.buildingDragState = undefined;
+            return;
+        }
+
         if (this.isMultiPointerGesture) {
             this.isMultiPointerGesture = this.getActivePointerCount() > 0;
             return;
@@ -137,7 +207,54 @@ export class City extends Scene {
             return;
         }
 
-        this.tryPlaceTestHouse(pointer);
+        this.handleGridTap(this.getGridCellFromPointer(pointer));
+    }
+
+    private handleKeyDown(event: KeyboardEvent) {
+        if (this.editMode === 'editing') {
+            if (event.key === 'r' || event.key === 'R') {
+                this.rotateSelectedBuilding();
+                return;
+            }
+
+            if (event.key === 'Delete' || event.key === 'Backspace') {
+                event.preventDefault();
+                this.deleteSelectedBuilding();
+                return;
+            }
+
+            if (event.key === 'Escape') {
+                this.cancelBuildingEditMode();
+                return;
+            }
+
+            if (event.key === 'Enter') {
+                this.confirmBuildingEditMode();
+                return;
+            }
+        }
+
+        if (event.key === 'Escape') {
+            this.clearSelection();
+        }
+    }
+
+    private configureEditUiCamera(layout: ReturnType<typeof getViewportLayout>) {
+        if (!this.editUiCamera) {
+            this.editUiCamera = this.cameras.add(
+                0,
+                0,
+                layout.width,
+                layout.height,
+                false,
+                'city-edit-ui'
+            );
+        }
+
+        this.editUiCamera.setViewport(0, 0, layout.width, layout.height);
+        this.editUiCamera.setScroll(0, 0);
+        this.editUiCamera.setZoom(1);
+        this.ignoreWorldObjectsInEditUiCamera();
     }
 
     private updateHighlightedCell(pointer?: Input.Pointer) {
@@ -168,13 +285,42 @@ export class City extends Scene {
         return Math.hypot(pointer.x - pointer.downX, pointer.y - pointer.downY);
     }
 
-    private tryPlaceTestHouse(pointer: Input.Pointer) {
-        const origin = this.getGridCellFromPointer(pointer);
-
+    private handleGridTap(origin?: GridCoordinate) {
         if (!origin) {
+            if (this.editMode !== 'editing') {
+                this.clearSelection();
+            }
+
             return;
         }
 
+        const tappedBuilding = findPlacedBuildingAtCell(
+            this.getActivePlacedBuildings(),
+            buildingDefinitionsById,
+            origin
+        );
+
+        if (tappedBuilding) {
+            if (this.editMode !== 'editing') {
+                this.selectBuilding(tappedBuilding.instanceId, origin);
+            }
+
+            return;
+        }
+
+        if (this.editMode === 'editing') {
+            return;
+        }
+
+        if (this.selectedInstanceId) {
+            this.clearSelection();
+            return;
+        }
+
+        this.tryPlaceTestHouse(origin);
+    }
+
+    private tryPlaceTestHouse(origin: GridCoordinate) {
         const validation = validateBuildingPlacement({
             grid: cityGridConfig,
             definition: testHouseDefinition,
@@ -187,18 +333,182 @@ export class City extends Scene {
             return;
         }
 
-        this.placedBuildings = [
-            ...this.placedBuildings,
-            createPlacedBuilding({
-                instanceId: `test_house_${String(this.nextBuildingIndex).padStart(3, '0')}`,
-                definitionId: testHouseDefinition.id,
-                origin
-            })
-        ];
+        const placedBuilding = createPlacedBuilding({
+            instanceId: `test_house_${String(this.nextBuildingIndex).padStart(3, '0')}`,
+            definitionId: testHouseDefinition.id,
+            origin
+        });
+
+        this.placedBuildings = [...this.placedBuildings, placedBuilding];
         this.nextBuildingIndex += 1;
         this.highlightedCell = origin;
+        this.selectBuilding(placedBuilding.instanceId, origin);
+    }
+
+    private selectBuilding(instanceId: string, highlightedCell?: GridCoordinate) {
+        this.editDraftBuildings = undefined;
+        this.editMode = 'selected';
+        this.selectedInstanceId = instanceId;
+        this.highlightedCell = highlightedCell;
+        this.refreshCityView();
+        this.centerCameraOnSelectedBuilding();
+    }
+
+    private clearSelection() {
+        this.buildingDragState = undefined;
+        this.editDraftBuildings = undefined;
+        this.editMode = 'idle';
+        this.selectedInstanceId = undefined;
+        this.refreshCityView();
+    }
+
+    private centerCameraOnSelectedBuilding() {
+        const worldFocus = this.getSelectedBuildingFocusWorldPoint();
+
+        if (!worldFocus) {
+            return;
+        }
+
+        this.cameras.main.pan(worldFocus.x, worldFocus.y, 320, 'Sine.easeInOut', true);
+    }
+
+    private tryStartBuildingDrag(cell: GridCoordinate) {
+        const selectedBuilding = this.getSelectedPlacedBuilding(this.getActivePlacedBuildings());
+
+        if (!selectedBuilding) {
+            return;
+        }
+
+        const tappedBuilding = findPlacedBuildingAtCell(
+            this.getActivePlacedBuildings(),
+            buildingDefinitionsById,
+            cell
+        );
+
+        if (tappedBuilding?.instanceId !== selectedBuilding.instanceId) {
+            return;
+        }
+
+        this.buildingDragState = {
+            originOffset: {
+                x: cell.x - selectedBuilding.origin.x,
+                y: cell.y - selectedBuilding.origin.y
+            }
+        };
+        this.highlightedCell = cell;
         this.drawGrid();
-        this.renderBuildings();
+    }
+
+    private dragSelectedBuildingToPointer(pointer: Input.Pointer) {
+        const selectedInstanceId = this.selectedInstanceId;
+        const pointerCell = this.getGridCellFromPointer(pointer);
+        const dragState = this.buildingDragState;
+
+        if (!selectedInstanceId || !pointerCell || !dragState) {
+            return;
+        }
+
+        const origin = {
+            x: pointerCell.x - dragState.originOffset.x,
+            y: pointerCell.y - dragState.originOffset.y
+        };
+        const result = movePlacedBuilding({
+            grid: cityGridConfig,
+            placedBuildings: this.getActivePlacedBuildings(),
+            definitionsById: buildingDefinitionsById,
+            instanceId: selectedInstanceId,
+            origin
+        });
+
+        this.highlightedCell = origin;
+
+        if (result.moved) {
+            this.editDraftBuildings = this.clonePlacedBuildings(result.placedBuildings);
+        }
+
+        this.refreshCityView();
+    }
+
+    private rotateSelectedBuilding() {
+        if (this.editMode !== 'editing' || !this.selectedInstanceId) {
+            return;
+        }
+
+        this.editDraftBuildings = this.clonePlacedBuildings(
+            rotatePlacedBuilding(this.getActivePlacedBuildings(), this.selectedInstanceId)
+        );
+        this.refreshCityView();
+    }
+
+    private deleteSelectedBuilding() {
+        if (this.editMode !== 'editing' || !this.selectedInstanceId) {
+            return;
+        }
+
+        this.editDraftBuildings = this.clonePlacedBuildings(
+            deletePlacedBuilding(this.getActivePlacedBuildings(), this.selectedInstanceId)
+        );
+        this.highlightedCell = undefined;
+        this.refreshCityView();
+    }
+
+    private enterBuildingEditMode() {
+        if (!this.selectedInstanceId || this.editMode === 'editing') {
+            return;
+        }
+
+        this.editDraftBuildings = this.clonePlacedBuildings(this.placedBuildings);
+        this.editMode = 'editing';
+        this.refreshCityView();
+    }
+
+    private confirmBuildingEditMode() {
+        if (this.editMode !== 'editing' || !this.editDraftBuildings) {
+            return;
+        }
+
+        const selectedInstanceId = this.selectedInstanceId;
+        this.placedBuildings = this.clonePlacedBuildings(this.editDraftBuildings);
+        this.editDraftBuildings = undefined;
+
+        const selectedStillExists =
+            selectedInstanceId !== undefined &&
+            this.placedBuildings.some((building) => building.instanceId === selectedInstanceId);
+
+        this.selectedInstanceId = selectedStillExists ? selectedInstanceId : undefined;
+        this.editMode = selectedStillExists ? 'selected' : 'idle';
+        this.refreshCityView();
+    }
+
+    private cancelBuildingEditMode() {
+        if (this.editMode !== 'editing') {
+            return;
+        }
+
+        this.buildingDragState = undefined;
+        this.editDraftBuildings = undefined;
+        this.editMode = this.selectedInstanceId ? 'selected' : 'idle';
+        this.refreshCityView();
+    }
+
+    private handleEditUiAction(action: BuildingEditUiAction) {
+        switch (action) {
+            case 'enterEdit':
+                this.enterBuildingEditMode();
+                break;
+            case 'confirm':
+                this.confirmBuildingEditMode();
+                break;
+            case 'rotate':
+                this.rotateSelectedBuilding();
+                break;
+            case 'delete':
+                this.deleteSelectedBuilding();
+                break;
+            case 'cancel':
+                this.cancelBuildingEditMode();
+                break;
+        }
     }
 
     private drawGrid() {
@@ -212,11 +522,27 @@ export class City extends Scene {
             grid: cityGridConfig,
             origin: this.gridOrigin,
             occupiedCells: getOccupiedCellsForBuildings(
-                this.placedBuildings,
+                this.getActivePlacedBuildings(),
                 buildingDefinitionsById
             ),
+            selectedCells: this.getSelectedBuildingFootprintCells(),
             highlightedCell: this.highlightedCell
         });
+    }
+
+    private refreshCityView() {
+        this.drawGrid();
+        this.renderBuildings();
+        this.renderEditUi();
+    }
+
+    private getSelectedBuildingFootprintCells() {
+        const selectedBuilding = this.getSelectedPlacedBuilding(this.getActivePlacedBuildings());
+        const definition = this.getBuildingDefinition(selectedBuilding);
+
+        return selectedBuilding && definition
+            ? getBuildingFootprintCells(definition, selectedBuilding.origin)
+            : [];
     }
 
     private renderBuildings() {
@@ -226,10 +552,158 @@ export class City extends Scene {
 
         this.buildingSprites = renderPlacedBuildings({
             scene: this,
-            placedBuildings: this.placedBuildings,
+            placedBuildings: this.getActivePlacedBuildings(),
             definitionsById: buildingDefinitionsById,
             grid: cityGridConfig,
-            origin: this.gridOrigin
+            origin: this.gridOrigin,
+            selectedInstanceId: this.selectedInstanceId
         });
+        this.ignoreWorldObjectsInEditUiCamera();
+    }
+
+    private renderEditUi() {
+        this.destroyEditUi();
+
+        if (!this.selectedInstanceId || this.editMode === 'idle') {
+            return;
+        }
+
+        const actions: readonly BuildingEditUiAction[] =
+            this.editMode === 'editing' ? ['confirm', 'rotate', 'delete', 'cancel'] : ['enterEdit'];
+
+        this.editUiSprites = actions.map((action) => this.createEditUiButton(action));
+        this.layoutEditUi();
+    }
+
+    private createEditUiButton(action: BuildingEditUiAction) {
+        const iconDefinition = buildingEditUiIconDefinitionByAction.get(action);
+
+        if (!iconDefinition) {
+            throw new Error(`Missing building edit UI icon definition for ${action}`);
+        }
+
+        const button = this.add
+            .image(0, 0, iconDefinition.key)
+            .setDepth(City.editUiDepth)
+            .setInteractive({ useHandCursor: true });
+
+        this.cameras.main.ignore(button);
+
+        button.on('pointerdown', () => {
+            this.isEditUiPointerActive = true;
+            this.ignoreNextWorldPointerUp = true;
+        });
+        button.on('pointerup', () => {
+            this.handleEditUiAction(action);
+            this.isEditUiPointerActive = false;
+        });
+        button.on('pointerupoutside', () => {
+            this.isEditUiPointerActive = false;
+        });
+
+        return button;
+    }
+
+    private destroyEditUi() {
+        for (const sprite of this.editUiSprites) {
+            sprite.destroy();
+        }
+
+        this.editUiSprites = [];
+    }
+
+    private layoutEditUi() {
+        if (this.editUiSprites.length === 0) {
+            return;
+        }
+
+        const layout = getViewportLayout(this.scale.width, this.scale.height);
+        const halfGroupWidth =
+            ((this.editUiSprites.length - 1) * City.editIconSpacing) / 2 +
+            City.editIconDisplaySize / 2;
+        const minX = layout.safeMargin + halfGroupWidth;
+        const maxX = layout.width - layout.safeMargin - halfGroupWidth;
+        const minY = layout.safeMargin + City.editIconDisplaySize / 2;
+        const maxY = layout.height - layout.safeMargin - City.editIconDisplaySize / 2;
+        const centerX = this.clamp(layout.centerX, minX, Math.max(minX, maxX));
+        const centerY = this.clamp(maxY - City.editIconBottomInset, minY, Math.max(minY, maxY));
+        const firstX = centerX - ((this.editUiSprites.length - 1) * City.editIconSpacing) / 2;
+
+        this.editUiSprites.forEach((sprite, index) => {
+            sprite.setDisplaySize(City.editIconDisplaySize, City.editIconDisplaySize);
+            sprite.setPosition(firstX + index * City.editIconSpacing, centerY);
+        });
+    }
+
+    private ignoreWorldObjectsInEditUiCamera() {
+        const camera = this.editUiCamera;
+
+        if (!camera) {
+            return;
+        }
+
+        if (this.debugGrid) {
+            camera.ignore(this.debugGrid);
+        }
+
+        if (this.buildingSprites.length > 0) {
+            camera.ignore(this.buildingSprites);
+        }
+    }
+
+    private getSelectedBuildingFocusWorldPoint(): ScreenCoordinate | undefined {
+        const selectedSprite = this.buildingSprites.find(
+            (sprite) => sprite.name === this.selectedInstanceId
+        );
+
+        if (selectedSprite) {
+            const bounds = selectedSprite.getBounds();
+
+            return {
+                x: bounds.x + bounds.width / 2,
+                y: bounds.y + bounds.height / 2
+            };
+        }
+
+        const selectedBuilding = this.getSelectedPlacedBuilding(this.getActivePlacedBuildings());
+        const definition = this.getBuildingDefinition(selectedBuilding);
+
+        if (!selectedBuilding || !definition) {
+            return undefined;
+        }
+
+        return getBuildingWorldAnchorPoint(
+            definition,
+            selectedBuilding,
+            cityGridConfig,
+            this.gridOrigin
+        );
+    }
+
+    private getActivePlacedBuildings(): readonly PlacedBuilding[] {
+        return this.editDraftBuildings ?? this.placedBuildings;
+    }
+
+    private getSelectedPlacedBuilding(placedBuildings: readonly PlacedBuilding[]) {
+        return placedBuildings.find((building) => building.instanceId === this.selectedInstanceId);
+    }
+
+    private getBuildingDefinition(placedBuilding?: PlacedBuilding): BuildingDefinition | undefined {
+        return placedBuilding
+            ? buildingDefinitionsById.get(placedBuilding.definitionId)
+            : undefined;
+    }
+
+    private clonePlacedBuildings(placedBuildings: readonly PlacedBuilding[]): PlacedBuilding[] {
+        return placedBuildings.map((building) => ({
+            instanceId: building.instanceId,
+            definitionId: building.definitionId,
+            origin: { ...building.origin },
+            orientation: building.orientation
+        }));
+    }
+
+    private clamp(value: number, min: number, max: number) {
+        return Math.min(Math.max(value, min), max);
     }
 }
