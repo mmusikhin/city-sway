@@ -66,7 +66,6 @@ export class City extends Scene {
     private editUiCamera?: Cameras.Scene2D.Camera;
     private editUiSprites: GameObjects.Image[] = [];
     private hasCenteredCamera = false;
-    private highlightedCell?: GridCoordinate;
     private ignoreNextWorldPointerUp = false;
     private isEditUiPointerActive = false;
     private isMultiPointerGesture = false;
@@ -90,10 +89,7 @@ export class City extends Scene {
             scene: this,
             camera: this.cameras.main,
             shouldHandlePointer: () =>
-                this.buildingDragState === undefined && !this.isEditUiPointerActive,
-            onCameraChanged: (pointer) => {
-                this.updateHighlightedCell(pointer ?? this.input.activePointer);
-            }
+                this.buildingDragState === undefined && !this.isEditUiPointerActive
         });
         this.cameraInput.attach();
 
@@ -132,7 +128,6 @@ export class City extends Scene {
         }
 
         this.refreshCityView();
-        this.updateHighlightedCell(this.input.activePointer);
     }
 
     private configureCameraBounds(layout: ReturnType<typeof getViewportLayout>) {
@@ -158,7 +153,6 @@ export class City extends Scene {
 
         if (this.isMultiPointerGesture) {
             this.buildingDragState = undefined;
-            this.updateHighlightedCell(pointer);
             return;
         }
 
@@ -168,8 +162,6 @@ export class City extends Scene {
             this.tryStartBuildingDrag(cell);
             return;
         }
-
-        this.updateHighlightedCell(pointer);
     }
 
     private handlePointerMove(pointer: Input.Pointer) {
@@ -180,10 +172,7 @@ export class City extends Scene {
 
         if (this.buildingDragState) {
             this.dragSelectedBuildingToPointer(pointer);
-            return;
         }
-
-        this.updateHighlightedCell(pointer);
     }
 
     private handlePointerUp(pointer: Input.Pointer) {
@@ -257,11 +246,6 @@ export class City extends Scene {
         this.ignoreWorldObjectsInEditUiCamera();
     }
 
-    private updateHighlightedCell(pointer?: Input.Pointer) {
-        this.highlightedCell = this.getGridCellFromPointer(pointer);
-        this.drawGrid();
-    }
-
     private getGridCellFromPointer(pointer?: Input.Pointer) {
         if (!pointer) {
             return undefined;
@@ -302,7 +286,7 @@ export class City extends Scene {
 
         if (tappedBuilding) {
             if (this.editMode !== 'editing') {
-                this.selectBuilding(tappedBuilding.instanceId, origin);
+                this.selectBuilding(tappedBuilding.instanceId);
             }
 
             return;
@@ -341,15 +325,13 @@ export class City extends Scene {
 
         this.placedBuildings = [...this.placedBuildings, placedBuilding];
         this.nextBuildingIndex += 1;
-        this.highlightedCell = origin;
-        this.selectBuilding(placedBuilding.instanceId, origin);
+        this.selectBuilding(placedBuilding.instanceId);
     }
 
-    private selectBuilding(instanceId: string, highlightedCell?: GridCoordinate) {
+    private selectBuilding(instanceId: string) {
         this.editDraftBuildings = undefined;
         this.editMode = 'selected';
         this.selectedInstanceId = instanceId;
-        this.highlightedCell = highlightedCell;
         this.refreshCityView();
         this.centerCameraOnSelectedBuilding();
     }
@@ -369,7 +351,7 @@ export class City extends Scene {
             return;
         }
 
-        this.cameras.main.pan(worldFocus.x, worldFocus.y, 320, 'Sine.easeInOut', true);
+        this.cameras.main.pan(worldFocus.x, worldFocus.y, 660, 'Cubic.easeOut', true);
     }
 
     private tryStartBuildingDrag(cell: GridCoordinate) {
@@ -395,8 +377,6 @@ export class City extends Scene {
                 y: cell.y - selectedBuilding.origin.y
             }
         };
-        this.highlightedCell = cell;
-        this.drawGrid();
     }
 
     private dragSelectedBuildingToPointer(pointer: Input.Pointer) {
@@ -420,12 +400,11 @@ export class City extends Scene {
             origin
         });
 
-        this.highlightedCell = origin;
-
-        if (result.moved) {
-            this.editDraftBuildings = this.clonePlacedBuildings(result.placedBuildings);
+        if (!result.moved) {
+            return;
         }
 
+        this.editDraftBuildings = this.clonePlacedBuildings(result.placedBuildings);
         this.refreshCityView();
     }
 
@@ -448,7 +427,6 @@ export class City extends Scene {
         this.editDraftBuildings = this.clonePlacedBuildings(
             deletePlacedBuilding(this.getActivePlacedBuildings(), this.selectedInstanceId)
         );
-        this.highlightedCell = undefined;
         this.refreshCityView();
     }
 
@@ -525,8 +503,7 @@ export class City extends Scene {
                 this.getActivePlacedBuildings(),
                 buildingDefinitionsById
             ),
-            selectedCells: this.getSelectedBuildingFootprintCells(),
-            highlightedCell: this.highlightedCell
+            selectedCells: this.getSelectedBuildingFootprintCells()
         });
     }
 

@@ -15,7 +15,6 @@ type DrawDebugGridOptions = {
     readonly origin: ScreenCoordinate;
     readonly occupiedCells?: readonly GridCoordinate[];
     readonly selectedCells?: readonly GridCoordinate[];
-    readonly highlightedCell?: GridCoordinate;
 };
 
 const drawDiamond = (graphics: GameObjects.Graphics, corners: TileCorners) => {
@@ -48,7 +47,7 @@ export const drawIsometricDebugGrid = (
     graphics: GameObjects.Graphics,
     options: DrawDebugGridOptions
 ) => {
-    const { grid, origin, highlightedCell, occupiedCells = [], selectedCells = [] } = options;
+    const { grid, origin, occupiedCells = [], selectedCells = [] } = options;
 
     graphics.clear();
 
@@ -89,12 +88,4 @@ export const drawIsometricDebugGrid = (
         strokeDiamond(graphics, corners);
     }
 
-    if (highlightedCell && isGridCellInsideBounds(grid, highlightedCell)) {
-        const corners = getTileCorners(grid, highlightedCell, origin);
-
-        graphics.fillStyle(0xf4d35e, 0.34);
-        drawDiamond(graphics, corners);
-        graphics.lineStyle(3, 0xffffff, 0.95);
-        strokeDiamond(graphics, corners);
-    }
 };

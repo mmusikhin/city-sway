@@ -1,5 +1,6 @@
 import type { Cameras, Input, Scene } from 'phaser';
 import {
+    type CameraPoint,
     type CityCameraConfig,
     type CityCameraState,
     cityCameraConfig,
@@ -8,6 +9,11 @@ import {
     zoomCameraByFactorAtViewportCenter,
     zoomCameraByWheelDeltaAtViewportCenter
 } from './cityCamera';
+
+const targetFrameMs = 1000 / 60;
+const panInertiaDampingPerFrame = 0.84;
+const panInertiaMinimumVelocity = 0.04;
+const panInertiaMaximumVelocity = 24;
 
 type CityCameraInputOptions = {
     readonly scene: Scene;
@@ -24,6 +30,7 @@ export class CityCameraInputController {
     private readonly shouldHandlePointer: (pointer: Input.Pointer) => boolean;
     private readonly config: CityCameraConfig;
     private lastPinchDistance?: number;
+    private panVelocity: CameraPoint = { x: 0, y: 0 };
 
     constructor(options: CityCameraInputOptions) {
         this.scene = options.scene;
@@ -34,22 +41,33 @@ export class CityCameraInputController {
     }
 
     attach() {
+        this.scene.input.on('pointerdown', this.handlePointerDown, this);
         this.scene.input.on('pointermove', this.handlePointerMove, this);
         this.scene.input.on('pointerup', this.handlePointerUp, this);
         this.scene.input.on('pointerupoutside', this.handlePointerUp, this);
         this.scene.input.on('wheel', this.handleWheel, this);
+        this.scene.events.on('update', this.handleSceneUpdate, this);
     }
 
     destroy() {
+        this.scene.input.off('pointerdown', this.handlePointerDown, this);
         this.scene.input.off('pointermove', this.handlePointerMove, this);
         this.scene.input.off('pointerup', this.handlePointerUp, this);
         this.scene.input.off('pointerupoutside', this.handlePointerUp, this);
         this.scene.input.off('wheel', this.handleWheel, this);
+        this.scene.events.off('update', this.handleSceneUpdate, this);
+    }
+
+    private handlePointerDown(pointer: Input.Pointer) {
+        if (this.shouldHandlePointer(pointer)) {
+            this.stopPanInertia();
+        }
     }
 
     private handlePointerMove(pointer: Input.Pointer) {
         if (!this.shouldHandlePointer(pointer)) {
             this.lastPinchDistance = undefined;
+            this.stopPanInertia();
             return;
         }
 
@@ -61,9 +79,11 @@ export class CityCameraInputController {
                 !this.shouldHandlePointer(activeTouchPointers[1])
             ) {
                 this.lastPinchDistance = undefined;
+                this.stopPanInertia();
                 return;
             }
 
+            this.stopPanInertia();
             this.handlePinch(activeTouchPointers[0], activeTouchPointers[1]);
             return;
         }
@@ -74,13 +94,17 @@ export class CityCameraInputController {
             return;
         }
 
-        this.applyCameraState(
-            panCameraByViewportDelta(this.getCameraState(), {
-                x: pointer.x - pointer.prevPosition.x,
-                y: pointer.y - pointer.prevPosition.y
-            }),
-            pointer
-        );
+        const cameraState = this.getCameraState();
+        const nextCameraState = panCameraByViewportDelta(cameraState, {
+            x: pointer.x - pointer.prevPosition.x,
+            y: pointer.y - pointer.prevPosition.y
+        });
+
+        this.panVelocity = {
+            x: this.clampPanVelocity(nextCameraState.scrollX - cameraState.scrollX),
+            y: this.clampPanVelocity(nextCameraState.scrollY - cameraState.scrollY)
+        };
+        this.applyCameraState(nextCameraState, pointer);
     }
 
     private handlePointerUp() {
@@ -93,6 +117,7 @@ export class CityCameraInputController {
         _deltaX: number,
         deltaY: number
     ) {
+        this.stopPanInertia();
         this.applyCameraState(
             zoomCameraByWheelDeltaAtViewportCenter(
                 this.getCameraState(),
@@ -102,6 +127,31 @@ export class CityCameraInputController {
             ),
             pointer
         );
+    }
+
+    private handleSceneUpdate(_time: number, delta: number) {
+        if (this.getActivePointerCount() > 0 || this.isPanInertiaStopped()) {
+            return;
+        }
+
+        const frameScale = Math.min(Math.max(delta, 0), 50) / targetFrameMs;
+
+        this.applyCameraState({
+            ...this.getCameraState(),
+            scrollX: this.camera.scrollX + this.panVelocity.x * frameScale,
+            scrollY: this.camera.scrollY + this.panVelocity.y * frameScale
+        });
+
+        const damping = panInertiaDampingPerFrame ** frameScale;
+
+        this.panVelocity = {
+            x: this.panVelocity.x * damping,
+            y: this.panVelocity.y * damping
+        };
+
+        if (this.isPanInertiaStopped()) {
+            this.stopPanInertia();
+        }
     }
 
     private handlePinch(firstPointer: Input.Pointer, secondPointer: Input.Pointer) {
@@ -132,6 +182,10 @@ export class CityCameraInputController {
             .slice(0, 2);
     }
 
+    private getActivePointerCount() {
+        return this.scene.input.manager.pointers.filter((pointer) => pointer.isDown).length;
+    }
+
     private getCameraState(): CityCameraState {
         return {
             scrollX: this.camera.scrollX,
@@ -155,5 +209,20 @@ export class CityCameraInputController {
         );
         this.camera.preRender();
         this.onCameraChanged?.(pointer);
+    }
+
+    private clampPanVelocity(value: number) {
+        return Math.min(Math.max(value, -panInertiaMaximumVelocity), panInertiaMaximumVelocity);
+    }
+
+    private isPanInertiaStopped() {
+        return (
+            getDistanceBetweenPoints(this.panVelocity, { x: 0, y: 0 }) <
+            panInertiaMinimumVelocity
+        );
+    }
+
+    private stopPanInertia() {
+        this.panVelocity = { x: 0, y: 0 };
     }
 }
