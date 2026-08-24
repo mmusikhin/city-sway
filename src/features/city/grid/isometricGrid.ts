@@ -15,6 +15,11 @@ export type IsometricGridConfig = {
     readonly tileHeight: number;
 };
 
+export type IsometricCameraReference = {
+    readonly azimuthDegrees: number;
+    readonly elevationDegrees: number;
+};
+
 export type TileCorners = {
     readonly top: ScreenCoordinate;
     readonly right: ScreenCoordinate;
@@ -32,13 +37,19 @@ export type ScreenBounds = {
 };
 
 const zeroOrigin: ScreenCoordinate = { x: 0, y: 0 };
+const cityTileWidth = 128;
 
 export const cityGridConfig = {
     columns: 12,
     rows: 12,
-    tileWidth: 128,
-    tileHeight: 64
+    tileWidth: cityTileWidth,
+    tileHeight: Math.round(cityTileWidth * Math.SQRT1_2)
 } satisfies IsometricGridConfig;
+
+export const cityGridCameraReference = {
+    azimuthDegrees: 45,
+    elevationDegrees: 45
+} satisfies IsometricCameraReference;
 
 export const gridToScreen = (
     grid: IsometricGridConfig,

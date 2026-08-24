@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+    cityGridCameraReference,
+    cityGridConfig,
     getCenteredGridOrigin,
     getGridScreenBounds,
     getTileCenter,
@@ -14,17 +16,27 @@ const testGrid = {
     columns: 4,
     rows: 3,
     tileWidth: 128,
-    tileHeight: 64
+    tileHeight: 91
 } satisfies IsometricGridConfig;
 
 describe('isometric grid projection', () => {
-    it('projects logical grid coordinates into 2:1 isometric screen space', () => {
+    it('matches the current Blender camera elevation reference', () => {
+        expect(cityGridCameraReference).toEqual({
+            azimuthDegrees: 45,
+            elevationDegrees: 45
+        });
+        expect(cityGridConfig.tileWidth).toBe(128);
+        expect(cityGridConfig.tileHeight).toBe(91);
+        expect(cityGridConfig.tileHeight / cityGridConfig.tileWidth).toBeCloseTo(Math.SQRT1_2, 2);
+    });
+
+    it('projects logical grid coordinates into configured isometric screen space', () => {
         const origin = { x: 100, y: 50 };
 
         expect(gridToScreen(testGrid, { x: 0, y: 0 }, origin)).toEqual({ x: 100, y: 50 });
-        expect(gridToScreen(testGrid, { x: 1, y: 0 }, origin)).toEqual({ x: 164, y: 82 });
-        expect(gridToScreen(testGrid, { x: 0, y: 1 }, origin)).toEqual({ x: 36, y: 82 });
-        expect(gridToScreen(testGrid, { x: 2, y: 3 }, origin)).toEqual({ x: 36, y: 210 });
+        expect(gridToScreen(testGrid, { x: 1, y: 0 }, origin)).toEqual({ x: 164, y: 95.5 });
+        expect(gridToScreen(testGrid, { x: 0, y: 1 }, origin)).toEqual({ x: 36, y: 95.5 });
+        expect(gridToScreen(testGrid, { x: 2, y: 3 }, origin)).toEqual({ x: 36, y: 277.5 });
     });
 
     it('inverts projected tile top coordinates without losing logical coordinates', () => {

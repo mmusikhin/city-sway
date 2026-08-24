@@ -25,12 +25,15 @@ src/
       sceneKeys.ts
   features/
     city/
+      camera/
+        cityCamera.ts
+        phaserCityCameraInput.ts
       grid/
         debugGridRenderer.ts
         isometricGrid.ts
 ```
 
-The current implemented City feature is a logical isometric grid with temporary debug rendering. Buildings, roads, Tower, content, persistence, and platform modules are planned architecture, not current implementation.
+The current implemented City feature is a logical isometric grid with temporary debug rendering and a basic camera/input foundation. Buildings, roads, Tower, content, persistence, and platform modules are planned architecture, not current implementation.
 
 ## Growth Direction
 
@@ -115,7 +118,9 @@ screen coordinate -> grid coordinate
 
 Do not duplicate isometric formulas inside placement, roads, selection, rendering, input, or camera code. Tile dimensions and grid values belong in configuration, not repeated magic numbers.
 
-The current source of truth is `src/features/city/grid/isometricGrid.ts`. It uses a `128x64` 2:1 isometric tile to represent the City Sway 2D/2.5D angled city view. `gridToScreen` returns the top point of a tile diamond; use `getTileCenter` or `getTileCorners` when a caller needs a center point or drawing polygon.
+The current source of truth is `src/features/city/grid/isometricGrid.ts`. It follows the Blender reference camera at `X=-10`, `Y=-10`, `Z=14.142`, looking at the origin: azimuth 45 degrees and elevation 45 degrees. With `tileWidth = 128`, the current debug tile height is `91` pixels, approximately `tileWidth * sqrt(1/2)`. This is intentionally steeper than the flatter `128x64` 2:1 projection.
+
+`gridToScreen` returns the top point of a tile diamond; use `getTileCenter` or `getTileCorners` when a caller needs a center point or drawing polygon.
 
 Persist logical grid coordinates, not screen coordinates.
 
@@ -158,6 +163,8 @@ Mobile portrait and desktop landscape share gameplay state and rules. Layout, HU
 Desktop mouse/wheel/keyboard and mobile tap/drag/pinch should map into the same gameplay operations. Input-specific code must not duplicate placement, camera, economy, or tower rules.
 
 `src/game/responsive.ts` is the current shared place for viewport size, center, orientation, and safe margin calculations. Do not create separate mobile and desktop gameplay scenes.
+
+`src/features/city/camera/cityCamera.ts` owns shared camera pan/zoom math. `phaserCityCameraInput.ts` maps Phaser pointer, wheel, and pinch input into that shared behavior. Zoom anchors to the center of the visible viewport. Pointer-to-grid picking must use the camera world point before calling the centralized isometric conversion.
 
 ## UI And Events
 

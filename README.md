@@ -2,7 +2,7 @@
 
 City Sway is a cross-platform casual city-building game built with Phaser, TypeScript, and Vite.
 
-The project is currently at the end of Phase 3: the game opens in a minimal responsive City scene with a temporary isometric debug grid, while buildings, roads, economy, Tower, content, persistence, and platform integrations are intentionally not implemented yet.
+The project is currently at the end of Phase 4: the game opens in a minimal responsive City scene with a navigable temporary isometric debug grid, while buildings, roads, economy, Tower, content, persistence, and platform integrations are intentionally not implemented yet.
 
 ## Requirements
 
@@ -30,6 +30,7 @@ The project is currently at the end of Phase 3: the game opens in a minimal resp
 | `src/game/main.ts` | Phaser game configuration and startup. |
 | `src/game/responsive.ts` | Shared viewport sizing/orientation helper. |
 | `src/game/scenes/` | Minimal Phaser scenes and stable scene identifiers. |
+| `src/features/city/camera/` | City camera pan/zoom math and Phaser input adapter. |
 | `src/features/city/grid/` | City isometric grid config, coordinate conversion, and debug rendering. |
 | `public/assets/` | Runtime assets loaded by Phaser. |
 | `vite/` | Vite development and production config. |
@@ -39,4 +40,4 @@ The project is currently at the end of Phase 3: the game opens in a minimal resp
 
 Read `AGENTS.md` first for repository rules. For feature work, also read the relevant document in `docs/`.
 
-Do not scaffold future building/Tower/content/platform systems before a real phase needs them. The next roadmap step is Phase 4: City Camera And Input.
+Do not scaffold future building/Tower/content/platform systems before a real phase needs them. The next roadmap step is Phase 5: First Building Pipeline.

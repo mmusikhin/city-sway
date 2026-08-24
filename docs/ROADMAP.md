@@ -4,7 +4,7 @@ This roadmap defines development order, not release dates. Break each phase into
 
 ## Current State
 
-Current roadmap phase: Phase 4 - City Camera And Input.
+Current roadmap phase: Phase 5 - First Building Pipeline.
 
 Phase 0 is complete: Phaser + TypeScript + Vite setup, concise docs, project metadata, dev/build scripts, typecheck, Biome formatting/linting, Vitest unit test setup, and production build verification are in place.
 
@@ -13,6 +13,8 @@ Phase 1 is complete: the app enters a minimal `City` scene after preload and no 
 Phase 2 is complete: Phaser uses a fullscreen resize scale mode, page CSS gives the game the full viewport, and the temporary `City` scene relayouts from shared viewport metrics.
 
 Phase 3 is complete: the City feature has logical grid configuration, centralized isometric grid/screen conversion, bounds helpers, tests for coordinate math, and temporary debug grid rendering in the `City` scene.
+
+Phase 4 is complete: the City scene supports desktop drag pan, mouse-wheel zoom, mobile drag, pinch zoom, camera bounds, and pointer-to-grid picking through camera world coordinates.
 
 Buildings, roads, economy, Tower, content, save, and platform systems are not implemented yet.
 
@@ -59,6 +61,8 @@ Define grid configuration, logical grid coordinates, centralized grid-to-screen 
 Logical coordinates must stay independent from pixels. Conversion formulas must not be duplicated.
 
 ## Phase 4 - City Camera And Input
+
+Status: complete.
 
 Goal: let the player navigate the future city.
 
