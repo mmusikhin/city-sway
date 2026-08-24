@@ -4,7 +4,7 @@ This roadmap defines development order, not release dates. Break each phase into
 
 ## Current State
 
-Current roadmap phase: Phase 3 - Isometric Grid.
+Current roadmap phase: Phase 4 - City Camera And Input.
 
 Phase 0 is complete: Phaser + TypeScript + Vite setup, concise docs, project metadata, dev/build scripts, typecheck, Biome formatting/linting, Vitest unit test setup, and production build verification are in place.
 
@@ -12,7 +12,9 @@ Phase 1 is complete: the app enters a minimal `City` scene after preload and no 
 
 Phase 2 is complete: Phaser uses a fullscreen resize scale mode, page CSS gives the game the full viewport, and the temporary `City` scene relayouts from shared viewport metrics.
 
-Grid, buildings, roads, economy, Tower, content, save, and platform systems are not implemented yet.
+Phase 3 is complete: the City feature has logical grid configuration, centralized isometric grid/screen conversion, bounds helpers, tests for coordinate math, and temporary debug grid rendering in the `City` scene.
+
+Buildings, roads, economy, Tower, content, save, and platform systems are not implemented yet.
 
 `package.json` currently provides `dev`, `build`, `typecheck`, `lint`, `lint:fix`, `format`, `check`, `test`, and `test:watch`.
 
@@ -47,6 +49,8 @@ Goal: make the canvas and basic layout behave correctly for mobile portrait and 
 Handle resize behavior and safe responsive sizing without creating separate mobile and desktop gameplay scenes.
 
 ## Phase 3 - Isometric Grid
+
+Status: complete.
 
 Goal: create the logical foundation of the city.
 

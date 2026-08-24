@@ -8,6 +8,7 @@ City Sway is a cross-platform casual city-building game built with Phaser, TypeS
 - `src/game/main.ts` owns the current Phaser config and scene registration.
 - `src/game/responsive.ts` contains shared viewport sizing/orientation helpers for Phaser scenes.
 - `src/game/scenes/` currently contains minimal responsive Phaser scenes: `Boot`, `Preloader`, `City`, plus stable scene keys.
+- `src/features/city/grid/` owns the City logical isometric grid, coordinate conversion, and temporary debug grid rendering.
 - `public/assets/` contains runtime assets loaded by Phaser.
 - `public/style.css` contains page/game-container styling.
 - `vite/config.*.mjs` contains Vite dev/prod config; the dev server uses port `8080`.
@@ -17,7 +18,7 @@ City Sway is a cross-platform casual city-building game built with Phaser, TypeS
 
 ## Current State
 
-Phase 2 responsive foundation is complete. The project has a fullscreen responsive `City` scene as the gameplay entry point, but grid, buildings, roads, economy, Tower, content, persistence, and platform systems are planned decisions, not implemented systems unless the code shows otherwise.
+Phase 3 isometric grid foundation is complete. The project has a fullscreen responsive `City` scene with a temporary debug isometric grid, but buildings, roads, economy, Tower, content, persistence, and platform systems are planned decisions, not implemented systems unless the code shows otherwise.
 
 ## What To Read
 

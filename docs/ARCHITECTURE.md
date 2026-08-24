@@ -23,9 +23,14 @@ src/
       City.ts
       Preloader.ts
       sceneKeys.ts
+  features/
+    city/
+      grid/
+        debugGridRenderer.ts
+        isometricGrid.ts
 ```
 
-The existing scenes are the minimal responsive City foundation. Grid, buildings, roads, Tower, content, persistence, and platform modules are planned architecture, not current implementation.
+The current implemented City feature is a logical isometric grid with temporary debug rendering. Buildings, roads, Tower, content, persistence, and platform modules are planned architecture, not current implementation.
 
 ## Growth Direction
 
@@ -109,6 +114,8 @@ screen coordinate -> grid coordinate
 ```
 
 Do not duplicate isometric formulas inside placement, roads, selection, rendering, input, or camera code. Tile dimensions and grid values belong in configuration, not repeated magic numbers.
+
+The current source of truth is `src/features/city/grid/isometricGrid.ts`. It uses a `128x64` 2:1 isometric tile to represent the City Sway 2D/2.5D angled city view. `gridToScreen` returns the top point of a tile diamond; use `getTileCenter` or `getTileCorners` when a caller needs a center point or drawing polygon.
 
 Persist logical grid coordinates, not screen coordinates.
 
