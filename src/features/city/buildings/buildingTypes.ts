@@ -1,0 +1,31 @@
+import type { GridCoordinate } from '../grid/isometricGrid';
+
+export type BuildingCategory = 'residential' | 'business' | 'civic' | 'decor';
+
+export type BuildingOrientation = 0 | 1 | 2 | 3;
+
+export type SpriteAnchor = {
+    readonly x: number;
+    readonly y: number;
+};
+
+export type BuildingAssetReference = {
+    readonly key: string;
+    readonly path: string;
+    readonly anchor: SpriteAnchor;
+    readonly scale?: number;
+};
+
+export type BuildingDefinition = {
+    readonly id: string;
+    readonly category: BuildingCategory;
+    readonly footprint: readonly GridCoordinate[];
+    readonly asset: BuildingAssetReference;
+};
+
+export type PlacedBuilding = {
+    readonly instanceId: string;
+    readonly definitionId: string;
+    readonly origin: GridCoordinate;
+    readonly orientation: BuildingOrientation;
+};

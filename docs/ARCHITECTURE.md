@@ -28,12 +28,17 @@ src/
       camera/
         cityCamera.ts
         phaserCityCameraInput.ts
+      buildings/
+        buildingContent.ts
+        buildingPlacement.ts
+        buildingRenderer.ts
+        buildingTypes.ts
       grid/
         debugGridRenderer.ts
         isometricGrid.ts
 ```
 
-The current implemented City feature is a logical isometric grid with temporary debug rendering and a basic camera/input foundation. Buildings, roads, Tower, content, persistence, and platform modules are planned architecture, not current implementation.
+The current implemented City feature is a logical isometric grid with temporary debug rendering, camera/input foundation, and a first data-driven temporary building pipeline. Roads, Tower, economy, persistence, and platform modules are planned architecture, not current implementation.
 
 ## Growth Direction
 
@@ -134,6 +139,8 @@ Building content rules live in `docs/CONTENT_ASSETS.md`. Architecture must prese
 - placement logic must not assume that actual footprints are `1x1` or square;
 - logical orientation is separate from asset filenames;
 - normal buildings should be data, not one TypeScript class per building.
+
+The current implementation keeps these boundaries in `src/features/city/buildings/`. Placement validation is pure gameplay logic and uses logical grid cells only; Phaser rendering reconstructs sprites from placed state and definitions. Building sprites anchor to the bottom center of their logical footprint, while per-asset `scale` and sprite origin stay in content metadata.
 
 Roads belong to the City feature but remain separate from building definitions and economy formulas. Do not implement complex traffic simulation unless the game design explicitly needs it.
 

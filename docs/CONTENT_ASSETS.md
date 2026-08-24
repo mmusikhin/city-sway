@@ -58,9 +58,11 @@ Do not copy static definition data such as price, base capacity, display name, o
 
 Construction quality belongs to the placed instance. Two buildings of the same definition may have different quality; do not create separate building types only for quality levels.
 
+Current implementation note: `src/features/city/buildings/buildingContent.ts` contains one temporary test definition, `test_house`, loaded from `public/assets/city/buildings/test-house.png`. It proves the pipeline only and is not final content. For the current early game, this test house uses a `1x1` gameplay footprint so the player sees it as one grid cell; its sprite scale/anchor are content metadata, not renderer logic. The placement code still supports larger and irregular footprints for future buildings.
+
 ## Footprints And Orientation
 
-Every placeable building conceptually has a footprint. Early gameplay may display each building as one placement cell for simplicity, but the actual footprint may already be larger, such as `3x3`. The model must keep footprint dimensions and must not assume square buildings; future content may be rectangular or irregular. Do not implement complex multi-cell placement before it becomes a real requirement.
+Every placeable building conceptually has a footprint. Early gameplay may display each building as one placement cell for simplicity, but the actual footprint may already be larger, such as `3x3`. The model must keep footprint dimensions and must not assume square buildings; future content may be rectangular or irregular. Keep footprint handling minimal until content needs more: validate occupied cells now, postpone advanced preview/editing rules until they become real requirements.
 
 Orientation is logical game data, such as `orientation: 0` or a typed equivalent. Rendering/content resolution maps `building ID + orientation` to the correct sprite. Placement and simulation logic must not branch on physical filenames.
 
@@ -124,6 +126,10 @@ Buildings in the same city style should share camera/projection, scale, lighting
 The city uses an isometric-like view with the camera approximately around a 45-degree horizontal orientation. Final Blender camera/projection, sprite scale, ground anchor, lighting, shadows, padding, and runtime resolution must be verified in the real Phaser grid before mass-producing buildings.
 
 Every building needs a reliable ground-placement anchor based on the logical footprint, not the visual center of the rendered image.
+
+Do not resize the whole grid to fit one building render. For temporary tuning and small per-asset differences, set `scale` and `anchor` in the building definition. For final production content, export runtime sprites close to their intended in-game display size with minimal transparent padding, or use trimmed atlas frames when content volume justifies atlases.
+
+Do not make the building smaller inside the same large transparent PNG just to adjust game size. That keeps the texture large while making anchor/padding less clear. Keep the Blender/source render high quality, but make the runtime PNG or atlas frame fit the target cell footprint deliberately.
 
 ## Runtime Asset Rules
 

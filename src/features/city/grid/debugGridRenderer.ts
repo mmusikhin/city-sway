@@ -13,6 +13,7 @@ const baseFillColors = [0x6fae68, 0x75b86e] as const;
 type DrawDebugGridOptions = {
     readonly grid: IsometricGridConfig;
     readonly origin: ScreenCoordinate;
+    readonly occupiedCells?: readonly GridCoordinate[];
     readonly highlightedCell?: GridCoordinate;
 };
 
@@ -46,7 +47,7 @@ export const drawIsometricDebugGrid = (
     graphics: GameObjects.Graphics,
     options: DrawDebugGridOptions
 ) => {
-    const { grid, origin, highlightedCell } = options;
+    const { grid, origin, highlightedCell, occupiedCells = [] } = options;
 
     graphics.clear();
 
@@ -59,6 +60,19 @@ export const drawIsometricDebugGrid = (
             graphics.lineStyle(1, 0x3f7f5a, 0.72);
             strokeDiamond(graphics, corners);
         }
+    }
+
+    for (const occupiedCell of occupiedCells) {
+        if (!isGridCellInsideBounds(grid, occupiedCell)) {
+            continue;
+        }
+
+        const corners = getTileCorners(grid, occupiedCell, origin);
+
+        graphics.fillStyle(0x3a6fa2, 0.3);
+        drawDiamond(graphics, corners);
+        graphics.lineStyle(2, 0x1c4e73, 0.86);
+        strokeDiamond(graphics, corners);
     }
 
     if (highlightedCell && isGridCellInsideBounds(grid, highlightedCell)) {

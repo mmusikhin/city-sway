@@ -4,7 +4,7 @@ This roadmap defines development order, not release dates. Break each phase into
 
 ## Current State
 
-Current roadmap phase: Phase 5 - First Building Pipeline.
+Current roadmap phase: Phase 6 - Building Interaction.
 
 Phase 0 is complete: Phaser + TypeScript + Vite setup, concise docs, project metadata, dev/build scripts, typecheck, Biome formatting/linting, Vitest unit test setup, and production build verification are in place.
 
@@ -16,7 +16,9 @@ Phase 3 is complete: the City feature has logical grid configuration, centralize
 
 Phase 4 is complete: the City scene supports desktop drag pan, mouse-wheel zoom, mobile drag, pinch zoom, camera bounds, and pointer-to-grid picking through camera world coordinates.
 
-Buildings, roads, economy, Tower, content, save, and platform systems are not implemented yet.
+Phase 5 is complete: the City feature has the first data-driven temporary building, serializable placed building state, footprint validation, occupied-cell debug rendering, asset preload, and Phaser building rendering. The current test house is player-facing `1x1`; the placement model already supports larger and irregular future footprints.
+
+Roads, economy, Tower, save, and platform systems are not implemented yet.
 
 `package.json` currently provides `dev`, `build`, `typecheck`, `lint`, `lint:fix`, `format`, `check`, `test`, and `test:watch`.
 
@@ -69,6 +71,8 @@ Goal: let the player navigate the future city.
 Support desktop pan/zoom and mobile drag/pinch by mapping physical inputs into shared camera/gameplay behavior.
 
 ## Phase 5 - First Building Pipeline
+
+Status: complete.
 
 Goal: prove placement and rendering with one temporary/test building.
 
