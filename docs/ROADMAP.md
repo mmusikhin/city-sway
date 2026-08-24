@@ -4,13 +4,21 @@ This roadmap defines development order, not release dates. Break each phase into
 
 ## Current State
 
-Current roadmap phase: Phase 0 - Project Foundation.
+Current roadmap phase: Phase 3 - Isometric Grid.
 
-The repository currently contains a Phaser + TypeScript + Vite template with basic scenes. City, Tower, content, save, and platform systems are not implemented yet.
+Phase 0 is complete: Phaser + TypeScript + Vite setup, concise docs, project metadata, dev/build scripts, typecheck, Biome formatting/linting, Vitest unit test setup, and production build verification are in place.
 
-`package.json` currently provides `dev`, `build`, `dev-nolog`, and `build-nolog`. Typecheck, lint, and test scripts are not yet present.
+Phase 1 is complete: the app enters a minimal `City` scene after preload and no longer uses template menu/game-over scene cycling.
+
+Phase 2 is complete: Phaser uses a fullscreen resize scale mode, page CSS gives the game the full viewport, and the temporary `City` scene relayouts from shared viewport metrics.
+
+Grid, buildings, roads, economy, Tower, content, save, and platform systems are not implemented yet.
+
+`package.json` currently provides `dev`, `build`, `typecheck`, `lint`, `lint:fix`, `format`, `check`, `test`, and `test:watch`.
 
 ## Phase 0 - Project Foundation
+
+Status: complete.
 
 Goal: finish a reliable development base.
 
@@ -20,13 +28,19 @@ Do not create the complete future folder/file architecture as placeholders.
 
 ## Phase 1 - Minimal City Foundation
 
+Status: complete.
+
 Goal: create the smallest valid City mode.
 
 Create a minimal City scene, make it the initial gameplay destination when appropriate, establish clean scene/bootstrap organization, and show only enough temporary visual content to verify the scene works.
 
 Do not add buildings, roads, economy, population, quests, saves, or platform SDKs yet.
 
+No final UI/assets are required from the user for this phase unless the placeholder should use a specific image or font.
+
 ## Phase 2 - Responsive Foundation
+
+Status: complete.
 
 Goal: make the canvas and basic layout behave correctly for mobile portrait and desktop landscape.
 
@@ -82,6 +96,8 @@ Goal: replace temporary building data with representative real content.
 
 Add at least one representative residential, business, civic, and decor example. Verify Blender/runtime camera, scale, anchor, orientation, and resolution before producing many buildings.
 
+Before this phase, the user should provide representative building images or source-art direction.
+
 ## Phase 10 - City Simulation
 
 Goal: implement the core growth loop.
@@ -97,6 +113,8 @@ Goal: expose working city systems clearly.
 Show currency, population, capacity, income, build controls, selected building information, statistics, and warnings/needs as those systems exist.
 
 UI displays state and requests actions; it does not own economy or placement rules.
+
+Before this phase, the user should provide the intended UI style, fonts, and any required UI images/icons.
 
 ## Phase 12 - Shared Tower Gameplay
 

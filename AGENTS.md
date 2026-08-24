@@ -6,16 +6,18 @@ City Sway is a cross-platform casual city-building game built with Phaser, TypeS
 
 - `src/main.ts` starts the Phaser game after the DOM is ready.
 - `src/game/main.ts` owns the current Phaser config and scene registration.
-- `src/game/scenes/` currently contains template Phaser scenes: `Boot`, `Preloader`, `MainMenu`, `Game`, `GameOver`.
+- `src/game/responsive.ts` contains shared viewport sizing/orientation helpers for Phaser scenes.
+- `src/game/scenes/` currently contains minimal responsive Phaser scenes: `Boot`, `Preloader`, `City`, plus stable scene keys.
 - `public/assets/` contains runtime assets loaded by Phaser.
 - `public/style.css` contains page/game-container styling.
 - `vite/config.*.mjs` contains Vite dev/prod config; the dev server uses port `8080`.
+- `biome.json` configures formatting and linting.
 - `docs/` contains durable City Sway product and architecture decisions.
-- `package.json` is the source of truth for installed versions and available scripts. At the moment it exposes `dev`, `build`, `dev-nolog`, and `build-nolog`.
+- `package.json` is the source of truth for installed versions and available scripts.
 
 ## Current State
 
-The repository is still close to the Phaser Vite template. City, Tower, content, persistence, and platform systems are planned decisions, not implemented systems unless the code shows otherwise.
+Phase 2 responsive foundation is complete. The project has a fullscreen responsive `City` scene as the gameplay entry point, but grid, buildings, roads, economy, Tower, content, persistence, and platform systems are planned decisions, not implemented systems unless the code shows otherwise.
 
 ## What To Read
 
@@ -35,6 +37,7 @@ For non-trivial changes, inspect the relevant implementation and `package.json` 
 - Prefer feature-based organization when it makes ownership clearer.
 - Keep deterministic gameplay/domain logic independent from Phaser where practical.
 - Buildings, quests, cosmetics, and balance should be data-driven.
+- UI style, visual design, fonts, and final image assets are user-directed. Do not invent final presentation choices when the user has not provided them.
 - Persistent state must be serializable and must never store Phaser objects, DOM nodes, functions, or platform SDK objects.
 - City state uses logical grid coordinates, not screen pixels. Isometric grid conversion must have one centralized implementation.
 - Buildings need a footprint concept even while early gameplay displays them as one placement cell. Actual footprints may already be larger, such as `3x3`, and future buildings may be rectangular or irregular.

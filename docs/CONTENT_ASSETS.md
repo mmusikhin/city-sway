@@ -111,6 +111,12 @@ Runtime assets loaded by the game belong under `public/assets/`. Do not ship `.b
 
 The Blender/source file is the master asset. Optimized PNG/WebP runtime sprites are outputs that should be regenerable when resolution, compression, lighting, or orientation rules change.
 
+## User-Provided Presentation Direction
+
+UI style, visual design, fonts, and final image assets are directed by the user. Codex should not choose final fonts, UI art, branding, icons, or decorative images unless the user explicitly asks for a temporary placeholder or gives a concrete direction.
+
+When a task depends on visual assets, use files the user has placed in the project, normally under `public/assets/` for runtime assets. If required assets are missing, ask for them or use a clearly temporary placeholder only when that keeps the current phase moving.
+
 ## Visual Consistency
 
 Buildings in the same city style should share camera/projection, scale, lighting, color treatment, shadow treatment, ground alignment, render resolution conventions, and orientation naming.

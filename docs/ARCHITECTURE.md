@@ -17,10 +17,15 @@ src/
   main.ts
   game/
     main.ts
+    responsive.ts
     scenes/
+      Boot.ts
+      City.ts
+      Preloader.ts
+      sceneKeys.ts
 ```
 
-The existing scenes are Phaser template scenes. City, Tower, content, persistence, and platform modules are planned architecture, not current implementation.
+The existing scenes are the minimal responsive City foundation. Grid, buildings, roads, Tower, content, persistence, and platform modules are planned architecture, not current implementation.
 
 ## Growth Direction
 
@@ -144,6 +149,8 @@ Construction mode configures finite requirements, completion, construction quali
 Mobile portrait and desktop landscape share gameplay state and rules. Layout, HUD density, camera settings, and physical input can differ.
 
 Desktop mouse/wheel/keyboard and mobile tap/drag/pinch should map into the same gameplay operations. Input-specific code must not duplicate placement, camera, economy, or tower rules.
+
+`src/game/responsive.ts` is the current shared place for viewport size, center, orientation, and safe margin calculations. Do not create separate mobile and desktop gameplay scenes.
 
 ## UI And Events
 
