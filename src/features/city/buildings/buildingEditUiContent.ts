@@ -1,4 +1,10 @@
-export type BuildingEditUiAction = 'enterEdit' | 'confirm' | 'rotate' | 'delete' | 'cancel';
+export type BuildingEditUiAction =
+    | 'build'
+    | 'enterEdit'
+    | 'confirm'
+    | 'rotate'
+    | 'delete'
+    | 'cancel';
 
 export type BuildingEditUiIconDefinition = {
     readonly action: BuildingEditUiAction;
@@ -7,6 +13,11 @@ export type BuildingEditUiIconDefinition = {
 };
 
 export const buildingEditUiIconDefinitions = [
+    {
+        action: 'build',
+        key: 'ui.city.build',
+        path: 'assets/ui/city/build.png'
+    },
     {
         action: 'enterEdit',
         key: 'ui.buildingEdit.move',

@@ -119,13 +119,14 @@ UI style, visual design, fonts, and final image assets are directed by the user.
 
 When a task depends on visual assets, use files the user has placed in the project, normally under `public/assets/` for runtime assets. If required assets are missing, ask for them or use a clearly temporary placeholder only when that keeps the current phase moving.
 
-Temporary building edit UI runtime assets live in `public/assets/ui/building-edit/`:
+Temporary city/building UI runtime assets:
 
-- `move.png`: enters building edit mode after a selected building is centered.
-- `confirm.png`: check mark; applies edit changes and exits edit mode.
-- `rotate.png`: rotation arrow; rotates the selected building.
-- `delete.png`: trash can; deletes the selected building.
-- `cancel.png`: cross mark; exits edit mode without applying temporary edit changes.
+- `public/assets/ui/city/build.png`: starts temporary test-house construction at the current viewport center.
+- `public/assets/ui/building-edit/move.png`: enters building edit mode after a selected building is centered.
+- `public/assets/ui/building-edit/confirm.png`: check mark; applies edit changes and exits edit mode.
+- `public/assets/ui/building-edit/rotate.png`: rotation arrow; rotates the selected building.
+- `public/assets/ui/building-edit/delete.png`: trash can; deletes the selected building.
+- `public/assets/ui/building-edit/cancel.png`: cross mark; exits edit mode without applying temporary edit changes.
 
 In building edit mode, moving is done by dragging the selected building itself. `move.png` is only the entry button for edit mode. These icons are fixed bottom HUD controls centered horizontally above the viewport safe margin; they must not move or scale with the city camera.
 

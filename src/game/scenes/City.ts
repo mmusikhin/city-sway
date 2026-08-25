@@ -37,6 +37,7 @@ import {
     type GridCoordinate,
     getCenteredGridOrigin,
     getGridScreenBounds,
+    getTileCenter,
     isGridCellInsideBounds,
     type ScreenCoordinate,
     screenToGridCell
@@ -298,22 +299,13 @@ export class City extends Scene {
 
         if (this.selectedInstanceId) {
             this.clearSelection();
-            return;
         }
-
-        this.tryPlaceTestHouse(origin);
     }
 
-    private tryPlaceTestHouse(origin: GridCoordinate) {
-        const validation = validateBuildingPlacement({
-            grid: cityGridConfig,
-            definition: testHouseDefinition,
-            origin,
-            placedBuildings: this.placedBuildings,
-            definitionsById: buildingDefinitionsById
-        });
+    private buildTestHouseAtViewportCenter() {
+        const origin = this.findAvailableTestHouseOriginNearViewportCenter();
 
-        if (!validation.valid) {
+        if (!origin) {
             return;
         }
 
@@ -323,9 +315,49 @@ export class City extends Scene {
             origin
         });
 
-        this.placedBuildings = [...this.placedBuildings, placedBuilding];
         this.nextBuildingIndex += 1;
-        this.selectBuilding(placedBuilding.instanceId);
+        this.selectedInstanceId = placedBuilding.instanceId;
+        this.editDraftBuildings = this.clonePlacedBuildings([
+            ...this.placedBuildings,
+            placedBuilding
+        ]);
+        this.editMode = 'editing';
+        this.refreshCityView();
+    }
+
+    private findAvailableTestHouseOriginNearViewportCenter() {
+        const layout = getViewportLayout(this.scale.width, this.scale.height);
+        const centerWorld = this.cameras.main.getWorldPoint(layout.centerX, layout.centerY);
+        let bestOrigin: GridCoordinate | undefined;
+        let bestDistance = Number.POSITIVE_INFINITY;
+
+        for (let y = 0; y < cityGridConfig.rows; y += 1) {
+            for (let x = 0; x < cityGridConfig.columns; x += 1) {
+                const origin = { x, y };
+                const validation = validateBuildingPlacement({
+                    grid: cityGridConfig,
+                    definition: testHouseDefinition,
+                    origin,
+                    placedBuildings: this.placedBuildings,
+                    definitionsById: buildingDefinitionsById
+                });
+
+                if (!validation.valid) {
+                    continue;
+                }
+
+                const tileCenter = getTileCenter(cityGridConfig, origin, this.gridOrigin);
+                const distance =
+                    (tileCenter.x - centerWorld.x) ** 2 + (tileCenter.y - centerWorld.y) ** 2;
+
+                if (distance < bestDistance) {
+                    bestOrigin = origin;
+                    bestDistance = distance;
+                }
+            }
+        }
+
+        return bestOrigin;
     }
 
     private selectBuilding(instanceId: string) {
@@ -445,16 +477,10 @@ export class City extends Scene {
             return;
         }
 
-        const selectedInstanceId = this.selectedInstanceId;
         this.placedBuildings = this.clonePlacedBuildings(this.editDraftBuildings);
         this.editDraftBuildings = undefined;
-
-        const selectedStillExists =
-            selectedInstanceId !== undefined &&
-            this.placedBuildings.some((building) => building.instanceId === selectedInstanceId);
-
-        this.selectedInstanceId = selectedStillExists ? selectedInstanceId : undefined;
-        this.editMode = selectedStillExists ? 'selected' : 'idle';
+        this.selectedInstanceId = undefined;
+        this.editMode = 'idle';
         this.refreshCityView();
     }
 
@@ -465,12 +491,20 @@ export class City extends Scene {
 
         this.buildingDragState = undefined;
         this.editDraftBuildings = undefined;
-        this.editMode = this.selectedInstanceId ? 'selected' : 'idle';
+        const selectedStillExists = this.placedBuildings.some(
+            (building) => building.instanceId === this.selectedInstanceId
+        );
+
+        this.editMode = selectedStillExists ? 'selected' : 'idle';
+        this.selectedInstanceId = selectedStillExists ? this.selectedInstanceId : undefined;
         this.refreshCityView();
     }
 
     private handleEditUiAction(action: BuildingEditUiAction) {
         switch (action) {
+            case 'build':
+                this.buildTestHouseAtViewportCenter();
+                break;
             case 'enterEdit':
                 this.enterBuildingEditMode();
                 break;
@@ -541,15 +575,18 @@ export class City extends Scene {
     private renderEditUi() {
         this.destroyEditUi();
 
-        if (!this.selectedInstanceId || this.editMode === 'idle') {
-            return;
-        }
-
-        const actions: readonly BuildingEditUiAction[] =
-            this.editMode === 'editing' ? ['confirm', 'rotate', 'delete', 'cancel'] : ['enterEdit'];
+        const actions = this.getEditUiActions();
 
         this.editUiSprites = actions.map((action) => this.createEditUiButton(action));
         this.layoutEditUi();
+    }
+
+    private getEditUiActions(): readonly BuildingEditUiAction[] {
+        if (this.editMode === 'editing') {
+            return ['confirm', 'rotate', 'delete', 'cancel'];
+        }
+
+        return this.selectedInstanceId ? ['enterEdit'] : ['build'];
     }
 
     private createEditUiButton(action: BuildingEditUiAction) {
