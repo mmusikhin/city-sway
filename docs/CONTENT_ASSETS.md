@@ -119,18 +119,33 @@ UI style, visual design, fonts, and final image assets are directed by the user.
 
 When a task depends on visual assets, use files the user has placed in the project, normally under `public/assets/` for runtime assets. If required assets are missing, ask for them or use a clearly temporary placeholder only when that keeps the current phase moving.
 
-Temporary city/building UI runtime assets:
+Temporary City UI runtime assets:
 
 - `public/assets/ui/city/build.png`: starts temporary test-house construction at the current viewport center.
+- `public/assets/ui/city/build-road.png`: enters temporary road editing mode.
 - `public/assets/ui/building-edit/move.png`: enters building edit mode after a selected building is centered.
 - `public/assets/ui/building-edit/confirm.png`: check mark; applies edit changes and exits edit mode.
 - `public/assets/ui/building-edit/rotate.png`: rotation arrow; rotates the selected building.
 - `public/assets/ui/building-edit/delete.png`: trash can; deletes the selected building.
 - `public/assets/ui/building-edit/cancel.png`: cross mark; exits edit mode without applying temporary edit changes.
+- `public/assets/ui/road-edit/road-add.png`: selects road add mode while road editing is open.
+- `public/assets/ui/road-edit/road-remove.png`: selects road remove mode while road editing is open.
 
-In building edit mode, moving is done by dragging the selected building itself. `move.png` is only the entry button for edit mode. These icons are fixed bottom HUD controls centered horizontally above the viewport safe margin; they must not move or scale with the city camera.
+In building edit mode, moving is done by dragging the selected building itself. `move.png` is only the entry button for edit mode. In road edit mode, add/remove are temporary tools and `confirm.png`/`cancel.png` are reused. These icons are fixed bottom HUD controls centered horizontally above the viewport safe margin; they must not move or scale with the city camera.
 
-Use transparent PNGs for runtime, preferably `128x128` pixels each, with the symbol centered and consistent across all five icons. The game may display them smaller, usually around `48-56` pixels, with a touch target around `56-64` pixels. Do not include text in these icon files. SVG is fine as editable source art if introduced later, but keep source SVGs outside `public/assets/`; the current Phaser runtime should load PNGs unless there is a clear reason to change the UI asset pipeline.
+Use transparent PNGs for runtime, preferably `128x128` pixels each, with the symbol centered and consistent across the temporary City HUD icons. The game may display them smaller, usually around `48-56` pixels, with a touch target around `56-64` pixels. Do not include text in these icon files. SVG is fine as editable source art if introduced later, but keep source SVGs outside `public/assets/`; the current Phaser runtime should load PNGs unless there is a clear reason to change the UI asset pipeline.
+
+Temporary road runtime assets:
+
+- `public/assets/city/roads/road_isolated.png`
+- `public/assets/city/roads/road_end_w.png`
+- `public/assets/city/roads/road_straight_w_e.png`
+- `public/assets/city/roads/road_corner_w_n.png`
+- `public/assets/city/roads/road_corner_w_s.png`
+- `public/assets/city/roads/road_t_no_e.png`
+- `public/assets/city/roads/road_cross.png`
+
+Road runtime tiles are transparent PNGs sized to the current grid tile, `128x91` pixels. The renderer chooses the visible tile from direct road neighbors and may use horizontal/vertical flips, so road markings, shadows, and details should stay mirror-safe unless a future art pass intentionally adds more unique variants.
 
 ## Visual Consistency
 

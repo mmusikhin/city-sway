@@ -1,6 +1,7 @@
 import { Scene } from 'phaser';
 import { buildingDefinitions } from '../../features/city/buildings/buildingContent';
-import { buildingEditUiIconDefinitions } from '../../features/city/buildings/buildingEditUiContent';
+import { roadTileAssetDefinitions } from '../../features/city/roads/roadContent';
+import { cityEditUiIconDefinitions } from '../../features/city/ui/cityEditUiContent';
 import { SceneKey } from './sceneKeys';
 
 export class Preloader extends Scene {
@@ -13,7 +14,11 @@ export class Preloader extends Scene {
             this.load.image(definition.asset.key, definition.asset.path);
         }
 
-        for (const iconDefinition of buildingEditUiIconDefinitions) {
+        for (const definition of roadTileAssetDefinitions) {
+            this.load.image(definition.key, definition.path);
+        }
+
+        for (const iconDefinition of cityEditUiIconDefinitions) {
             this.load.image(iconDefinition.key, iconDefinition.path);
         }
     }

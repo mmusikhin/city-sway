@@ -95,6 +95,9 @@ export const isGridCellInsideBounds = (grid: IsometricGridConfig, coordinate: Gr
     coordinate.x < grid.columns &&
     coordinate.y < grid.rows;
 
+export const getGridCoordinateKey = (coordinate: GridCoordinate) =>
+    `${coordinate.x}:${coordinate.y}`;
+
 export const getTileCorners = (
     grid: IsometricGridConfig,
     coordinate: GridCoordinate,

@@ -22,7 +22,9 @@ Phase 6 is complete: placed buildings can be selected, centered by camera pan, m
 
 Phase 7 is complete: the test city loads from and saves to a versioned, serializable save schema through project-owned persistence modules. The current browser implementation uses local storage for development and autosaves after confirmed building edits.
 
-Roads, economy, Tower, and platform systems are not implemented yet.
+Phase 8 is in progress: roads can be added and removed through temporary icon controls, rendered from neighbor-aware road tiles, and saved in serializable city state. Road access requirements for buildings are not implemented yet.
+
+Economy, Tower, and platform systems are not implemented yet.
 
 `package.json` currently provides `dev`, `build`, `typecheck`, `lint`, `lint:fix`, `format`, `check`, `test`, and `test:watch`.
 
@@ -104,9 +106,11 @@ The logical save schema must stay platform-independent.
 
 ## Phase 8 - Road Foundation
 
+Status: in progress.
+
 Goal: introduce roads and their relationship to city construction.
 
-Add logical road representation, placement, rendering, occupancy, initial road/building placement relationship, and road visual resolution as needed.
+Add logical road representation, placement, rendering, occupancy, initial road/building placement relationship, and road visual resolution as needed. Current implementation covers temporary road add/remove editing, road rendering, road/building cell occupancy, road visuals selected from neighboring road cells, and persistence. Building road-access requirements are intentionally not implemented yet.
 
 Do not add complex traffic simulation.
 

@@ -1,22 +1,40 @@
-export type BuildingEditUiAction =
+export type CityEditUiAction =
     | 'build'
+    | 'buildRoad'
+    | 'roadAdd'
+    | 'roadRemove'
     | 'enterEdit'
     | 'confirm'
     | 'rotate'
     | 'delete'
     | 'cancel';
 
-export type BuildingEditUiIconDefinition = {
-    readonly action: BuildingEditUiAction;
+export type CityEditUiIconDefinition = {
+    readonly action: CityEditUiAction;
     readonly key: string;
     readonly path: string;
 };
 
-export const buildingEditUiIconDefinitions = [
+export const cityEditUiIconDefinitions = [
     {
         action: 'build',
         key: 'ui.city.build',
         path: 'assets/ui/city/build.png'
+    },
+    {
+        action: 'buildRoad',
+        key: 'ui.city.buildRoad',
+        path: 'assets/ui/city/build-road.png'
+    },
+    {
+        action: 'roadAdd',
+        key: 'ui.roadEdit.add',
+        path: 'assets/ui/road-edit/road-add.png'
+    },
+    {
+        action: 'roadRemove',
+        key: 'ui.roadEdit.remove',
+        path: 'assets/ui/road-edit/road-remove.png'
     },
     {
         action: 'enterEdit',
@@ -43,8 +61,8 @@ export const buildingEditUiIconDefinitions = [
         key: 'ui.buildingEdit.cancel',
         path: 'assets/ui/building-edit/cancel.png'
     }
-] as const satisfies readonly BuildingEditUiIconDefinition[];
+] as const satisfies readonly CityEditUiIconDefinition[];
 
-export const buildingEditUiIconDefinitionByAction = new Map(
-    buildingEditUiIconDefinitions.map((definition) => [definition.action, definition])
+export const cityEditUiIconDefinitionByAction = new Map(
+    cityEditUiIconDefinitions.map((definition) => [definition.action, definition])
 );

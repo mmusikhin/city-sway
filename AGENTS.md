@@ -11,6 +11,8 @@ City Sway is a cross-platform casual city-building game built with Phaser, TypeS
 - `src/features/city/buildings/` owns the first data-driven building definition, serializable placed building state, footprint validation, temporary building editing, and Phaser building rendering.
 - `src/features/city/camera/` owns City camera pan/zoom math and the current Phaser input adapter.
 - `src/features/city/grid/` owns the City logical isometric grid, coordinate conversion, and temporary debug grid rendering.
+- `src/features/city/roads/` owns temporary logical road cells, road add/remove editing, road visual resolution, and Phaser road rendering.
+- `src/features/city/ui/` owns temporary City HUD icon definitions.
 - `public/assets/` contains runtime assets loaded by Phaser.
 - `public/style.css` contains page/game-container styling.
 - `vite/config.*.mjs` contains Vite dev/prod config; the dev server uses port `8080`.
@@ -20,7 +22,7 @@ City Sway is a cross-platform casual city-building game built with Phaser, TypeS
 
 ## Current State
 
-Phase 7 persistence foundation is complete. The project has a fullscreen responsive `City` scene with a navigable temporary debug isometric grid, one temporary data-driven test building, footprint validation, rendering, temporary icon-based building selection/edit controls, and a local browser save/load foundation through project-owned persistence modules. Roads, economy, Tower, and platform systems are planned decisions, not implemented systems unless the code shows otherwise.
+Phase 8 road foundation is in progress. The project has a fullscreen responsive `City` scene with a navigable temporary debug isometric grid, one temporary data-driven test building, footprint validation, rendering, temporary icon-based building selection/edit controls, local browser save/load through project-owned persistence modules, and temporary road add/remove editing with neighbor-based road visuals. Economy, Tower, and platform systems are planned decisions, not implemented systems unless the code shows otherwise.
 
 ## What To Read
 

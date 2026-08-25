@@ -1,4 +1,5 @@
 import {
+    getGridCoordinateKey,
     type GridCoordinate,
     type IsometricGridConfig,
     isGridCellInsideBounds
@@ -29,6 +30,7 @@ type ValidateBuildingPlacementOptions = {
     readonly placedBuildings: readonly PlacedBuilding[];
     readonly definitionsById: BuildingDefinitionsById;
     readonly ignoredInstanceId?: string;
+    readonly blockedCells?: readonly GridCoordinate[];
 };
 
 type CreatePlacedBuildingOptions = {
@@ -37,8 +39,6 @@ type CreatePlacedBuildingOptions = {
     readonly origin: GridCoordinate;
     readonly orientation?: BuildingOrientation;
 };
-
-const getGridCellKey = (cell: GridCoordinate) => `${cell.x}:${cell.y}`;
 
 export const getBuildingFootprintCells = (
     definition: Pick<BuildingDefinition, 'footprint'>,
@@ -63,7 +63,7 @@ export const getOccupiedCellsForBuildings = (
         }
 
         for (const cell of getBuildingFootprintCells(definition, placedBuilding.origin)) {
-            occupiedCells.set(getGridCellKey(cell), cell);
+            occupiedCells.set(getGridCoordinateKey(cell), cell);
         }
     }
 
@@ -73,8 +73,15 @@ export const getOccupiedCellsForBuildings = (
 export const validateBuildingPlacement = (
     options: ValidateBuildingPlacementOptions
 ): PlacementValidationResult => {
-    const { definition, grid, origin, placedBuildings, definitionsById, ignoredInstanceId } =
-        options;
+    const {
+        definition,
+        grid,
+        origin,
+        placedBuildings,
+        definitionsById,
+        ignoredInstanceId,
+        blockedCells = []
+    } = options;
 
     if (!definition) {
         return {
@@ -96,7 +103,7 @@ export const validateBuildingPlacement = (
         };
     }
 
-    const occupiedCells = new Map<string, string>();
+    const occupiedCells = new Map<string, string | undefined>();
 
     for (const placedBuilding of placedBuildings) {
         if (placedBuilding.instanceId === ignoredInstanceId) {
@@ -110,11 +117,17 @@ export const validateBuildingPlacement = (
         }
 
         for (const cell of getBuildingFootprintCells(placedDefinition, placedBuilding.origin)) {
-            occupiedCells.set(getGridCellKey(cell), placedBuilding.instanceId);
+            occupiedCells.set(getGridCoordinateKey(cell), placedBuilding.instanceId);
         }
     }
 
-    const blockedCell = footprintCells.find((cell) => occupiedCells.has(getGridCellKey(cell)));
+    for (const cell of blockedCells) {
+        occupiedCells.set(getGridCoordinateKey(cell), undefined);
+    }
+
+    const blockedCell = footprintCells.find((cell) =>
+        occupiedCells.has(getGridCoordinateKey(cell))
+    );
 
     if (blockedCell) {
         return {
@@ -122,7 +135,7 @@ export const validateBuildingPlacement = (
             reason: 'occupied',
             footprintCells,
             blockingCell: blockedCell,
-            blockingInstanceId: occupiedCells.get(getGridCellKey(blockedCell))
+            blockingInstanceId: occupiedCells.get(getGridCoordinateKey(blockedCell))
         };
     }
 

@@ -15,6 +15,7 @@ describe('game save persistence', () => {
 
         expect(saveData.saveVersion).toBe(currentSaveVersion);
         expect(saveData.city.placedBuildings).toEqual(state.city.placedBuildings);
+        expect(saveData.city.placedRoads).toEqual(state.city.placedRoads);
         expect(saveData.city).not.toBe(state.city);
     });
 
@@ -48,12 +49,35 @@ describe('game save persistence', () => {
                 saveVersion: 999,
                 city: {
                     placedBuildings: [],
+                    placedRoads: [],
                     nextBuildingIndex: 1
                 }
             })
         ).toEqual({
             status: 'invalid',
             reason: 'unsupported_save_version'
+        });
+    });
+
+    it('migrates version 1 saves to the current city state shape', () => {
+        expect(
+            loadGameStateFromRawSave({
+                saveVersion: 1,
+                city: {
+                    placedBuildings: [],
+                    nextBuildingIndex: 1
+                }
+            })
+        ).toEqual({
+            status: 'loaded',
+            state: {
+                city: {
+                    placedBuildings: [],
+                    placedRoads: [],
+                    nextBuildingIndex: 1
+                }
+            },
+            migrated: true
         });
     });
 
@@ -76,6 +100,7 @@ describe('game save persistence', () => {
                             orientation: 0
                         }
                     ],
+                    placedRoads: [],
                     nextBuildingIndex: 3
                 }
             })
@@ -98,7 +123,64 @@ describe('game save persistence', () => {
                             orientation: 0
                         }
                     ],
+                    placedRoads: [],
                     nextBuildingIndex: 4
+                }
+            })
+        ).toEqual({
+            status: 'invalid',
+            reason: 'invalid_shape'
+        });
+    });
+
+    it('rejects city saves with duplicate or invalid roads', () => {
+        expect(
+            loadGameStateFromRawSave({
+                saveVersion: currentSaveVersion,
+                city: {
+                    placedBuildings: [],
+                    placedRoads: [
+                        { x: 1, y: 1 },
+                        { x: 1, y: 1 }
+                    ],
+                    nextBuildingIndex: 1
+                }
+            })
+        ).toEqual({
+            status: 'invalid',
+            reason: 'invalid_shape'
+        });
+
+        expect(
+            loadGameStateFromRawSave({
+                saveVersion: currentSaveVersion,
+                city: {
+                    placedBuildings: [],
+                    placedRoads: [{ x: 99, y: 1 }],
+                    nextBuildingIndex: 1
+                }
+            })
+        ).toEqual({
+            status: 'invalid',
+            reason: 'invalid_shape'
+        });
+    });
+
+    it('rejects roads placed on building footprint cells', () => {
+        expect(
+            loadGameStateFromRawSave({
+                saveVersion: currentSaveVersion,
+                city: {
+                    placedBuildings: [
+                        {
+                            instanceId: 'test_house_001',
+                            definitionId: 'test_house',
+                            origin: { x: 5, y: 5 },
+                            orientation: 0
+                        }
+                    ],
+                    placedRoads: [{ x: 5, y: 5 }],
+                    nextBuildingIndex: 2
                 }
             })
         ).toEqual({

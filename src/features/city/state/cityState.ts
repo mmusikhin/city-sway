@@ -1,8 +1,11 @@
 import { initialPlacedBuildings } from '../buildings/buildingContent';
 import type { PlacedBuilding } from '../buildings/buildingTypes';
+import { clonePlacedRoads } from '../roads/roadEditing';
+import type { PlacedRoad } from '../roads/roadTypes';
 
 export type CityState = {
     readonly placedBuildings: readonly PlacedBuilding[];
+    readonly placedRoads: readonly PlacedRoad[];
     readonly nextBuildingIndex: number;
 };
 
@@ -20,6 +23,7 @@ export const clonePlacedBuildings = (
 
 export const cloneCityState = (cityState: CityState): CityState => ({
     placedBuildings: clonePlacedBuildings(cityState.placedBuildings),
+    placedRoads: clonePlacedRoads(cityState.placedRoads),
     nextBuildingIndex: cityState.nextBuildingIndex
 });
 
@@ -41,6 +45,7 @@ export const createInitialCityState = (): CityState => {
 
     return {
         placedBuildings,
+        placedRoads: [],
         nextBuildingIndex: getMinimumNextBuildingIndex(placedBuildings)
     };
 };

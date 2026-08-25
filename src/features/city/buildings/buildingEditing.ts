@@ -14,6 +14,7 @@ type MovePlacedBuildingOptions = {
     readonly definitionsById: BuildingDefinitionsById;
     readonly instanceId: string;
     readonly origin: GridCoordinate;
+    readonly blockedCells?: readonly GridCoordinate[];
 };
 
 export type MovePlacedBuildingResult =
@@ -59,7 +60,7 @@ export const getNextBuildingOrientation = (orientation: BuildingOrientation): Bu
 export const movePlacedBuilding = (
     options: MovePlacedBuildingOptions
 ): MovePlacedBuildingResult => {
-    const { grid, placedBuildings, definitionsById, instanceId, origin } = options;
+    const { grid, placedBuildings, definitionsById, instanceId, origin, blockedCells } = options;
     const placedBuilding = placedBuildings.find((building) => building.instanceId === instanceId);
 
     if (!placedBuilding) {
@@ -76,7 +77,8 @@ export const movePlacedBuilding = (
         origin,
         placedBuildings,
         definitionsById,
-        ignoredInstanceId: instanceId
+        ignoredInstanceId: instanceId,
+        blockedCells
     });
 
     if (!validation.valid) {

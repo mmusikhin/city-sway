@@ -1,10 +1,18 @@
 import { buildingDefinitionsById } from '../features/city/buildings/buildingContent';
 import {
     type BuildingDefinitionsById,
+    getOccupiedCellsForBuildings,
     validateBuildingPlacement
 } from '../features/city/buildings/buildingPlacement';
 import type { BuildingOrientation, PlacedBuilding } from '../features/city/buildings/buildingTypes';
-import { cityGridConfig } from '../features/city/grid/isometricGrid';
+import {
+    getGridCoordinateKey,
+    type GridCoordinate,
+    cityGridConfig,
+    isGridCellInsideBounds
+} from '../features/city/grid/isometricGrid';
+import { clonePlacedRoads } from '../features/city/roads/roadEditing';
+import type { PlacedRoad } from '../features/city/roads/roadTypes';
 import {
     type CityState,
     cloneCityState,
@@ -12,7 +20,7 @@ import {
     getMinimumNextBuildingIndex
 } from '../features/city/state/cityState';
 
-export const currentSaveVersion = 1;
+export const currentSaveVersion = 2;
 
 export type GameState = {
     readonly city: CityState;
@@ -118,6 +126,23 @@ const migrateGameSaveData = (rawSave: unknown): MigrationResult => {
         };
     }
 
+    if (rawSave.saveVersion === 1) {
+        return {
+            status: 'migrated',
+            saveData: {
+                ...rawSave,
+                saveVersion: currentSaveVersion,
+                city: isRecord(rawSave.city)
+                    ? {
+                          ...rawSave.city,
+                          placedRoads: []
+                      }
+                    : rawSave.city
+            },
+            migrated: true
+        };
+    }
+
     if (rawSave.saveVersion !== currentSaveVersion) {
         return {
             status: 'invalid',
@@ -154,7 +179,11 @@ const parseCityState = (
     value: unknown,
     definitionsById: BuildingDefinitionsById
 ): CityState | undefined => {
-    if (!isRecord(value) || !Array.isArray(value.placedBuildings)) {
+    if (
+        !isRecord(value) ||
+        !Array.isArray(value.placedBuildings) ||
+        !Array.isArray(value.placedRoads)
+    ) {
         return undefined;
     }
 
@@ -198,8 +227,18 @@ const parseCityState = (
         return undefined;
     }
 
+    const placedRoads = parsePlacedRoads(
+        value.placedRoads,
+        getOccupiedCellsForBuildings(placedBuildings, definitionsById)
+    );
+
+    if (!placedRoads) {
+        return undefined;
+    }
+
     return {
         placedBuildings,
+        placedRoads,
         nextBuildingIndex
     };
 };
@@ -235,6 +274,55 @@ const parsePlacedBuilding = (value: unknown): PlacedBuilding | undefined => {
         },
         orientation
     };
+};
+
+const parsePlacedRoads = (
+    value: readonly unknown[],
+    blockedCells: readonly GridCoordinate[]
+): PlacedRoad[] | undefined => {
+    const roads: PlacedRoad[] = [];
+    const roadCellKeys = new Set<string>();
+    const blockedCellKeys = new Set(blockedCells.map((cell) => getGridCoordinateKey(cell)));
+
+    for (const item of value) {
+        const road = parsePlacedRoad(item);
+
+        if (!road) {
+            return undefined;
+        }
+
+        const roadCellKey = getGridCoordinateKey(road);
+
+        if (roadCellKeys.has(roadCellKey) || blockedCellKeys.has(roadCellKey)) {
+            return undefined;
+        }
+
+        roadCellKeys.add(roadCellKey);
+        roads.push(road);
+    }
+
+    return clonePlacedRoads(roads);
+};
+
+const parsePlacedRoad = (value: unknown): PlacedRoad | undefined => {
+    if (!isRecord(value)) {
+        return undefined;
+    }
+
+    const { x, y } = value;
+
+    if (
+        typeof x !== 'number' ||
+        typeof y !== 'number' ||
+        !Number.isInteger(x) ||
+        !Number.isInteger(y)
+    ) {
+        return undefined;
+    }
+
+    const road = { x, y };
+
+    return isGridCellInsideBounds(cityGridConfig, road) ? road : undefined;
 };
 
 const isBuildingOrientation = (value: unknown): value is BuildingOrientation =>
