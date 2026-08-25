@@ -2,6 +2,14 @@
 
 This document is the source of truth for save data, migrations, storage, monetization boundaries, and platform integrations.
 
+## Current Implementation
+
+The current Phase 7 save schema is version `1` in `src/persistence/gameSave.ts`. It stores the City state: placed building instances and the next building instance index.
+
+Local browser development uses `src/persistence/browserSaveStorage.ts` and stores the serialized save in `localStorage` under `city-sway:game-save:v1` for the current browser origin. There is no Yandex, cloud, native, or backend storage integration yet.
+
+The `City` scene loads once on scene creation, starts a new initial state when no save exists, warns and keeps an initial state when a save is invalid, and autosaves after confirmed building edits.
+
 ## Serializable State
 
 Persistent save data contains serializable game data only:

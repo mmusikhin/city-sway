@@ -2,7 +2,6 @@ import type { Cameras, GameObjects, Input } from 'phaser';
 import { Scale, Scene } from 'phaser';
 import {
     buildingDefinitionsById,
-    initialPlacedBuildings,
     testHouseDefinition
 } from '../../features/city/buildings/buildingContent';
 import {
@@ -42,6 +41,18 @@ import {
     type ScreenCoordinate,
     screenToGridCell
 } from '../../features/city/grid/isometricGrid';
+import {
+    type CityState,
+    clonePlacedBuildings,
+    createBuildingInstanceId,
+    createInitialCityState
+} from '../../features/city/state/cityState';
+import { createBrowserSaveStorage } from '../../persistence/browserSaveStorage';
+import {
+    loadGameStateFromSerializedSave,
+    serializeGameState
+} from '../../persistence/gameSave';
+import type { SaveStorage } from '../../persistence/saveStorage';
 import { getViewportLayout } from '../responsive';
 import { SceneKey } from './sceneKeys';
 
@@ -70,12 +81,13 @@ export class City extends Scene {
     private ignoreNextWorldPointerUp = false;
     private isEditUiPointerActive = false;
     private isMultiPointerGesture = false;
-    private nextBuildingIndex = initialPlacedBuildings.length + 1;
+    private nextBuildingIndex = 1;
+    private placedBuildings: PlacedBuilding[] = [];
     private readonly gridOrigin: ScreenCoordinate = getCenteredGridOrigin(cityGridConfig, {
         x: 0,
         y: 0
     });
-    private placedBuildings: PlacedBuilding[] = this.clonePlacedBuildings(initialPlacedBuildings);
+    private readonly saveStorage: SaveStorage = createBrowserSaveStorage();
     private selectedInstanceId?: string;
 
     constructor() {
@@ -84,6 +96,7 @@ export class City extends Scene {
 
     create() {
         this.cameras.main.setBackgroundColor(0x87c7d8);
+        this.loadPersistedGameState();
 
         this.debugGrid = this.add.graphics();
         this.cameraInput = new CityCameraInputController({
@@ -310,17 +323,14 @@ export class City extends Scene {
         }
 
         const placedBuilding = createPlacedBuilding({
-            instanceId: `test_house_${String(this.nextBuildingIndex).padStart(3, '0')}`,
+            instanceId: createBuildingInstanceId(testHouseDefinition.id, this.nextBuildingIndex),
             definitionId: testHouseDefinition.id,
             origin
         });
 
         this.nextBuildingIndex += 1;
         this.selectedInstanceId = placedBuilding.instanceId;
-        this.editDraftBuildings = this.clonePlacedBuildings([
-            ...this.placedBuildings,
-            placedBuilding
-        ]);
+        this.editDraftBuildings = clonePlacedBuildings([...this.placedBuildings, placedBuilding]);
         this.editMode = 'editing';
         this.refreshCityView();
     }
@@ -436,7 +446,7 @@ export class City extends Scene {
             return;
         }
 
-        this.editDraftBuildings = this.clonePlacedBuildings(result.placedBuildings);
+        this.editDraftBuildings = clonePlacedBuildings(result.placedBuildings);
         this.refreshCityView();
     }
 
@@ -445,7 +455,7 @@ export class City extends Scene {
             return;
         }
 
-        this.editDraftBuildings = this.clonePlacedBuildings(
+        this.editDraftBuildings = clonePlacedBuildings(
             rotatePlacedBuilding(this.getActivePlacedBuildings(), this.selectedInstanceId)
         );
         this.refreshCityView();
@@ -456,7 +466,7 @@ export class City extends Scene {
             return;
         }
 
-        this.editDraftBuildings = this.clonePlacedBuildings(
+        this.editDraftBuildings = clonePlacedBuildings(
             deletePlacedBuilding(this.getActivePlacedBuildings(), this.selectedInstanceId)
         );
         this.refreshCityView();
@@ -467,7 +477,7 @@ export class City extends Scene {
             return;
         }
 
-        this.editDraftBuildings = this.clonePlacedBuildings(this.placedBuildings);
+        this.editDraftBuildings = clonePlacedBuildings(this.placedBuildings);
         this.editMode = 'editing';
         this.refreshCityView();
     }
@@ -477,10 +487,11 @@ export class City extends Scene {
             return;
         }
 
-        this.placedBuildings = this.clonePlacedBuildings(this.editDraftBuildings);
+        this.placedBuildings = clonePlacedBuildings(this.editDraftBuildings);
         this.editDraftBuildings = undefined;
         this.selectedInstanceId = undefined;
         this.editMode = 'idle';
+        this.saveCurrentGameState();
         this.refreshCityView();
     }
 
@@ -708,13 +719,47 @@ export class City extends Scene {
             : undefined;
     }
 
-    private clonePlacedBuildings(placedBuildings: readonly PlacedBuilding[]): PlacedBuilding[] {
-        return placedBuildings.map((building) => ({
-            instanceId: building.instanceId,
-            definitionId: building.definitionId,
-            origin: { ...building.origin },
-            orientation: building.orientation
-        }));
+    private loadPersistedGameState() {
+        try {
+            const result = loadGameStateFromSerializedSave(this.saveStorage.load());
+
+            if (result.status === 'loaded') {
+                this.applyCityState(result.state.city);
+                return;
+            }
+
+            if (result.status === 'invalid') {
+                console.warn(`City Sway save ignored: ${result.reason}.`);
+            }
+        } catch (error) {
+            console.warn('City Sway save load failed.', error);
+        }
+
+        this.applyCityState(createInitialCityState());
+    }
+
+    private saveCurrentGameState() {
+        try {
+            this.saveStorage.save(
+                serializeGameState({
+                    city: this.getCurrentCityState()
+                })
+            );
+        } catch (error) {
+            console.warn('City Sway save failed.', error);
+        }
+    }
+
+    private applyCityState(cityState: CityState) {
+        this.placedBuildings = clonePlacedBuildings(cityState.placedBuildings);
+        this.nextBuildingIndex = cityState.nextBuildingIndex;
+    }
+
+    private getCurrentCityState(): CityState {
+        return {
+            placedBuildings: clonePlacedBuildings(this.placedBuildings),
+            nextBuildingIndex: this.nextBuildingIndex
+        };
     }
 
     private clamp(value: number, min: number, max: number) {

@@ -30,6 +30,7 @@ src/
         phaserCityCameraInput.ts
       buildings/
         buildingContent.ts
+        buildingEditUiContent.ts
         buildingEditing.ts
         buildingPlacement.ts
         buildingRenderer.ts
@@ -37,9 +38,15 @@ src/
       grid/
         debugGridRenderer.ts
         isometricGrid.ts
+      state/
+        cityState.ts
+  persistence/
+    browserSaveStorage.ts
+    gameSave.ts
+    saveStorage.ts
 ```
 
-The current implemented City feature is a logical isometric grid with temporary debug rendering, camera/input foundation, first data-driven temporary building pipeline, and temporary icon-based building edit controls. Roads, Tower, economy, persistence, and platform modules are planned architecture, not current implementation.
+The current implemented City feature is a logical isometric grid with temporary debug rendering, camera/input foundation, first data-driven temporary building pipeline, temporary icon-based building edit controls, and local browser save/load through project-owned persistence modules. Roads, Tower, economy, and platform modules are planned architecture, not current implementation.
 
 ## Growth Direction
 
@@ -144,6 +151,12 @@ Building content rules live in `docs/CONTENT_ASSETS.md`. Architecture must prese
 The current implementation keeps these boundaries in `src/features/city/buildings/`. Placement validation and edit operations are pure gameplay logic and use logical grid cells only. Selection and edit-mode UI are temporary scene/input state. Edit icons are fixed screen HUD controls, not world objects. Editing uses a temporary placed-building draft: confirm commits serializable data, cancel discards it. Phaser rendering reconstructs sprites from placed state and definitions. Building sprites anchor to the bottom center of their logical footprint, while per-asset `scale` and sprite origin stay in content metadata.
 
 Roads belong to the City feature but remain separate from building definitions and economy formulas. Do not implement complex traffic simulation unless the game design explicitly needs it.
+
+## Persistence
+
+`src/persistence/` owns the current save schema, save parsing, migration entry point, serialization, and storage abstraction. The browser development adapter stores the same logical save data in `localStorage`; future platform/cloud storage should transport that schema through adapters instead of changing gameplay code.
+
+City state lives in `src/features/city/state/cityState.ts` and contains serializable placed buildings plus the next building instance index. The `City` scene reconstructs Phaser views from loaded state and autosaves only after confirmed building edits.
 
 ## City Simulation
 

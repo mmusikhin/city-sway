@@ -4,7 +4,7 @@ This roadmap defines development order, not release dates. Break each phase into
 
 ## Current State
 
-Current roadmap phase: Phase 7 - Persistence Foundation.
+Current roadmap phase: Phase 8 - Road Foundation.
 
 Phase 0 is complete: Phaser + TypeScript + Vite setup, concise docs, project metadata, dev/build scripts, typecheck, Biome formatting/linting, Vitest unit test setup, and production build verification are in place.
 
@@ -20,7 +20,9 @@ Phase 5 is complete: the City feature has the first data-driven temporary buildi
 
 Phase 6 is complete: placed buildings can be selected, centered by camera pan, moved to valid cells, rotated through logical orientation values, and deleted through temporary icon-based controls. Edit mode uses a temporary serializable draft: confirm applies changes, cancel discards them. Final UI style is still user-directed and not implemented yet.
 
-Roads, economy, Tower, save, and platform systems are not implemented yet.
+Phase 7 is complete: the test city loads from and saves to a versioned, serializable save schema through project-owned persistence modules. The current browser implementation uses local storage for development and autosaves after confirmed building edits.
+
+Roads, economy, Tower, and platform systems are not implemented yet.
 
 `package.json` currently provides `dev`, `build`, `typecheck`, `lint`, `lint:fix`, `format`, `check`, `test`, and `test:watch`.
 
@@ -91,6 +93,8 @@ Goal: let the player edit placed buildings.
 Add selection, move, rotate, and delete. Temporary drag/preview state must not corrupt persistent city state. Rotation uses logical orientation, and asset resolution stays outside placement logic. Selection shows an edit-entry icon; actual movement starts only after entering edit mode.
 
 ## Phase 7 - Persistence Foundation
+
+Status: complete.
 
 Goal: make the test city survive reloads safely.
 

@@ -20,7 +20,7 @@ City Sway is a cross-platform casual city-building game built with Phaser, TypeS
 
 ## Current State
 
-Phase 6 building interaction is complete. The project has a fullscreen responsive `City` scene with a navigable temporary debug isometric grid, one temporary data-driven test building, footprint validation, rendering, and temporary icon-based building selection/edit controls. Roads, economy, Tower, persistence, and platform systems are planned decisions, not implemented systems unless the code shows otherwise.
+Phase 7 persistence foundation is complete. The project has a fullscreen responsive `City` scene with a navigable temporary debug isometric grid, one temporary data-driven test building, footprint validation, rendering, temporary icon-based building selection/edit controls, and a local browser save/load foundation through project-owned persistence modules. Roads, economy, Tower, and platform systems are planned decisions, not implemented systems unless the code shows otherwise.
 
 ## What To Read
 
