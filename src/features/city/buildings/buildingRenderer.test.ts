@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { IsometricGridConfig } from '../grid/isometricGrid';
-import { getBuildingWorldAnchorPoint, shouldFlipBuildingSpriteX } from './buildingRenderer';
+import {
+    getBuildingRenderDepth,
+    getBuildingWorldAnchorPoint,
+    shouldFlipBuildingSpriteX
+} from './buildingRenderer';
 import type { BuildingDefinition, PlacedBuilding } from './buildingTypes';
 
 const testGrid = {
@@ -94,5 +98,14 @@ describe('building rendering geometry', () => {
                 orientation: 2
             })
         ).toBe(false);
+    });
+
+    it('only nudges edited buildings enough to break equal-depth ties', () => {
+        expect(getBuildingRenderDepth(200, true)).toBeGreaterThan(
+            getBuildingRenderDepth(200, false)
+        );
+        expect(getBuildingRenderDepth(200, true)).toBeLessThan(
+            getBuildingRenderDepth(200.1, false)
+        );
     });
 });

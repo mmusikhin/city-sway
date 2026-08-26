@@ -91,19 +91,26 @@ export const movePlacedBuilding = (
 
     return {
         moved: true,
-        placedBuildings: placedBuildings.map((building) =>
-            building.instanceId === instanceId
-                ? {
-                      ...building,
-                      origin: {
-                          x: origin.x,
-                          y: origin.y
-                      }
-                  }
-                : building
-        )
+        placedBuildings: movePlacedBuildingDraft(placedBuildings, instanceId, origin)
     };
 };
+
+export const movePlacedBuildingDraft = (
+    placedBuildings: readonly PlacedBuilding[],
+    instanceId: string,
+    origin: GridCoordinate
+): readonly PlacedBuilding[] =>
+    placedBuildings.map((building) =>
+        building.instanceId === instanceId
+            ? {
+                  ...building,
+                  origin: {
+                      x: origin.x,
+                      y: origin.y
+                  }
+              }
+            : building
+    );
 
 export const rotatePlacedBuilding = (
     placedBuildings: readonly PlacedBuilding[],

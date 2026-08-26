@@ -7,7 +7,7 @@ import {
 import {
     deletePlacedBuilding,
     findPlacedBuildingAtCell,
-    movePlacedBuilding,
+    movePlacedBuildingDraft,
     rotatePlacedBuilding
 } from '../../features/city/buildings/buildingEditing';
 import {
@@ -471,18 +471,18 @@ export class City extends Scene {
 
     private tryStartBuildingDrag(cell: GridCoordinate) {
         const selectedBuilding = this.getSelectedPlacedBuilding(this.getActivePlacedBuildings());
+        const selectedDefinition = this.getBuildingDefinition(selectedBuilding);
 
-        if (!selectedBuilding) {
+        if (!selectedBuilding || !selectedDefinition) {
             return;
         }
 
-        const tappedBuilding = findPlacedBuildingAtCell(
-            this.getActivePlacedBuildings(),
-            buildingDefinitionsById,
-            cell
-        );
+        const containsSelectedBuildingCell = getBuildingFootprintCells(
+            selectedDefinition,
+            selectedBuilding.origin
+        ).some((footprintCell) => footprintCell.x === cell.x && footprintCell.y === cell.y);
 
-        if (tappedBuilding?.instanceId !== selectedBuilding.instanceId) {
+        if (!containsSelectedBuildingCell) {
             return;
         }
 
@@ -507,20 +507,10 @@ export class City extends Scene {
             x: pointerCell.x - dragState.originOffset.x,
             y: pointerCell.y - dragState.originOffset.y
         };
-        const result = movePlacedBuilding({
-            grid: cityGridConfig,
-            placedBuildings: this.getActivePlacedBuildings(),
-            definitionsById: buildingDefinitionsById,
-            instanceId: selectedInstanceId,
-            origin,
-            blockedCells: this.placedRoads
-        });
 
-        if (!result.moved) {
-            return;
-        }
-
-        this.editDraftBuildings = clonePlacedBuildings(result.placedBuildings);
+        this.editDraftBuildings = clonePlacedBuildings(
+            movePlacedBuildingDraft(this.getActivePlacedBuildings(), selectedInstanceId, origin)
+        );
         this.refreshCityView();
     }
 
@@ -557,7 +547,11 @@ export class City extends Scene {
     }
 
     private confirmBuildingEditMode() {
-        if (this.editMode !== 'buildingEditing' || !this.editDraftBuildings) {
+        if (
+            this.editMode !== 'buildingEditing' ||
+            !this.editDraftBuildings ||
+            !this.canConfirmBuildingEditMode()
+        ) {
             return;
         }
 
@@ -740,7 +734,10 @@ export class City extends Scene {
             definitionsById: buildingDefinitionsById,
             grid: cityGridConfig,
             origin: this.gridOrigin,
-            selectedInstanceId: this.selectedInstanceId
+            selectedInstanceId: this.selectedInstanceId,
+            invalidInstanceId: this.getInvalidSelectedBuildingInstanceId(),
+            depthTieBreakerInstanceId:
+                this.editMode === 'buildingEditing' ? this.selectedInstanceId : undefined
         });
         this.ignoreWorldObjectsInEditUiCamera();
     }
@@ -794,13 +791,19 @@ export class City extends Scene {
             throw new Error(`Missing city edit UI icon definition for ${action}`);
         }
 
+        const isActionAvailable = this.isEditUiActionAvailable(action);
         const button = this.add
             .image(0, 0, iconDefinition.key)
             .setDepth(City.editUiDepth)
-            .setInteractive({ useHandCursor: true });
+            .setVisible(isActionAvailable);
 
         this.cameras.main.ignore(button);
 
+        if (!isActionAvailable) {
+            return button;
+        }
+
+        button.setInteractive({ useHandCursor: true });
         button.on('pointerdown', () => {
             this.isEditUiPointerActive = true;
             this.ignoreNextWorldPointerUp = true;
@@ -814,6 +817,14 @@ export class City extends Scene {
         });
 
         return button;
+    }
+
+    private isEditUiActionAvailable(action: CityEditUiAction) {
+        return (
+            action !== 'confirm' ||
+            this.editMode !== 'buildingEditing' ||
+            this.canConfirmBuildingEditMode()
+        );
     }
 
     private destroyEditUi() {
@@ -1005,6 +1016,34 @@ export class City extends Scene {
         return placedBuilding
             ? buildingDefinitionsById.get(placedBuilding.definitionId)
             : undefined;
+    }
+
+    private canConfirmBuildingEditMode() {
+        const selectedBuilding = this.getSelectedPlacedBuilding(this.getActivePlacedBuildings());
+
+        if (!selectedBuilding) {
+            return true;
+        }
+
+        const validation = validateBuildingPlacement({
+            grid: cityGridConfig,
+            definition: this.getBuildingDefinition(selectedBuilding),
+            origin: selectedBuilding.origin,
+            placedBuildings: this.getActivePlacedBuildings(),
+            definitionsById: buildingDefinitionsById,
+            ignoredInstanceId: selectedBuilding.instanceId,
+            blockedCells: this.placedRoads
+        });
+
+        return validation.valid;
+    }
+
+    private getInvalidSelectedBuildingInstanceId() {
+        if (this.editMode !== 'buildingEditing' || this.canConfirmBuildingEditMode()) {
+            return undefined;
+        }
+
+        return this.selectedInstanceId;
     }
 
     private getSelectedBuildDefinition() {

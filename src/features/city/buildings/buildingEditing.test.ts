@@ -5,6 +5,7 @@ import {
     findPlacedBuildingAtCell,
     getNextBuildingOrientation,
     movePlacedBuilding,
+    movePlacedBuildingDraft,
     rotatePlacedBuilding
 } from './buildingEditing';
 import type { BuildingDefinition, PlacedBuilding } from './buildingTypes';
@@ -69,6 +70,21 @@ describe('building editing', () => {
                 }
             ]
         });
+        expect(placedBuilding.origin).toEqual({ x: 1, y: 1 });
+    });
+
+    it('moves a temporary building draft without validating final placement', () => {
+        const result = movePlacedBuildingDraft([placedBuilding], placedBuilding.instanceId, {
+            x: 4,
+            y: 4
+        });
+
+        expect(result).toEqual([
+            {
+                ...placedBuilding,
+                origin: { x: 4, y: 4 }
+            }
+        ]);
         expect(placedBuilding.origin).toEqual({ x: 1, y: 1 });
     });
 

@@ -11,9 +11,15 @@ type RenderPlacedBuildingsOptions = {
     readonly grid: IsometricGridConfig;
     readonly origin: ScreenCoordinate;
     readonly selectedInstanceId?: string;
+    readonly invalidInstanceId?: string;
+    readonly depthTieBreakerInstanceId?: string;
 };
 
 const buildingDepthBase = 1000;
+const buildingDepthTieBreaker = 0.01;
+
+export const getBuildingRenderDepth = (worldY: number, shouldBreakDepthTie: boolean) =>
+    buildingDepthBase + worldY + (shouldBreakDepthTie ? buildingDepthTieBreaker : 0);
 
 export const shouldFlipBuildingSpriteX = (
     definition: BuildingDefinition,
@@ -45,7 +51,16 @@ export const getBuildingWorldAnchorPoint = (
 export const renderPlacedBuildings = (
     options: RenderPlacedBuildingsOptions
 ): GameObjects.Image[] => {
-    const { scene, placedBuildings, definitionsById, grid, origin, selectedInstanceId } = options;
+    const {
+        scene,
+        placedBuildings,
+        definitionsById,
+        grid,
+        origin,
+        selectedInstanceId,
+        invalidInstanceId,
+        depthTieBreakerInstanceId
+    } = options;
     const sprites: GameObjects.Image[] = [];
 
     for (const placedBuilding of placedBuildings) {
@@ -56,11 +71,12 @@ export const renderPlacedBuildings = (
         }
 
         const worldPoint = getBuildingWorldAnchorPoint(definition, placedBuilding, grid, origin);
+        const shouldBreakDepthTie = placedBuilding.instanceId === depthTieBreakerInstanceId;
         const sprite = scene.add
             .image(worldPoint.x, worldPoint.y, definition.asset.key)
             .setName(placedBuilding.instanceId)
             .setOrigin(definition.asset.anchor.x, definition.asset.anchor.y)
-            .setDepth(buildingDepthBase + worldPoint.y);
+            .setDepth(getBuildingRenderDepth(worldPoint.y, shouldBreakDepthTie));
 
         if (definition.asset.scale !== undefined) {
             sprite.setScale(definition.asset.scale);
@@ -70,7 +86,9 @@ export const renderPlacedBuildings = (
             sprite.setFlipX(true);
         }
 
-        if (placedBuilding.instanceId === selectedInstanceId) {
+        if (placedBuilding.instanceId === invalidInstanceId) {
+            sprite.setTint(0xff7070);
+        } else if (placedBuilding.instanceId === selectedInstanceId) {
             sprite.setTint(0xfff1a8);
         }
 
