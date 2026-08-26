@@ -27,6 +27,7 @@ Phase 8 road foundation is complete. The project has a fullscreen responsive `Ci
 ## What To Read
 
 - Product rules, modes, economy loop, monetization, target platforms: `docs/GAME_DESIGN.md`.
+- Detailed City economy, building values, construction quality, business income, and road-access effects: `docs/ECONOMY.md`.
 - Code boundaries, feature ownership, grid/tower/responsive architecture: `docs/ARCHITECTURE.md`.
 - Building/quest/cosmetic data, stable IDs, Blender/runtime asset rules: `docs/CONTENT_ASSETS.md`.
 - Saves, migrations, storage, ads, payments, platform adapters: `docs/PERSISTENCE_PLATFORM.md`.

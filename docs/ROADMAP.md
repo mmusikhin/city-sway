@@ -128,7 +128,7 @@ Before this phase, the user should provide representative building images or sou
 
 Goal: implement the core growth loop.
 
-Add residential potential population, civic population capacity, actual population, business utilization, income, currency updates, city statistics, and feedback when an important category is insufficient.
+Add residential potential population, civic population capacity, actual population, business utilization, income, currency updates, city statistics, and feedback when an important category is insufficient. Use `docs/ECONOMY.md` as the current economy design source.
 
 City simulation must gate normal building effects by road access: a building with no edge-adjacent road should contribute no income, population, capacity, or other city-stat benefit until it is connected.
 

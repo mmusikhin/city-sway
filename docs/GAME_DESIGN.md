@@ -61,7 +61,7 @@ actual population -> business demand / utilization
 business buildings -> income
 ```
 
-Successful city growth requires balancing residential, civic, and business construction, with road access deciding whether normal placed buildings are active. Exact formulas belong in balance/content data and deterministic simulation systems, not in this document.
+Successful city growth requires balancing residential, civic, and business construction, with road access deciding whether normal placed buildings are active. Exact formulas and starting balance values belong in `docs/ECONOMY.md`, balance/content data, and deterministic simulation systems, not in this document.
 
 ## Tower Gameplay
 
