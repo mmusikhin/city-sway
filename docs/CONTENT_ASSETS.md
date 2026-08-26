@@ -58,7 +58,14 @@ Do not copy static definition data such as price, base capacity, display name, o
 
 Construction quality belongs to the placed instance. Two buildings of the same definition may have different quality; do not create separate building types only for quality levels.
 
-Current implementation note: `src/features/city/buildings/buildingContent.ts` contains one temporary test definition, `test_house`, loaded from `public/assets/city/buildings/test-house.png`. It proves the pipeline only and is not final content. For the current early game, this test house uses a `1x1` gameplay footprint so the player sees it as one grid cell; its sprite scale, anchor, and temporary mirrored orientations are content metadata, not placement logic. The placement code still supports larger and irregular footprints for future buildings.
+Current implementation note: `src/features/city/buildings/buildingContent.ts` contains one representative definition for each current category:
+
+- `residential_house_small`, loaded from `public/assets/city/buildings/residential_house_small.png`;
+- `business_cafe_small`, loaded from `public/assets/city/buildings/business_cafe_small.png`;
+- `civic_clinic_small`, loaded from `public/assets/city/buildings/civic_clinic_small.png`;
+- `decor_fountain_small`, loaded from `public/assets/city/buildings/decor_fountain_small.png`.
+
+For the current early game, these buildings use `1x1` gameplay footprints so the player sees each one as one grid cell; sprite scale, anchor, and temporary mirrored orientations are content metadata, not placement logic. The placement code still supports larger and irregular footprints for future buildings. The save loader maps old local `test_house` content IDs to `residential_house_small`.
 
 ## Footprints And Orientation
 
@@ -123,17 +130,21 @@ When a task depends on visual assets, use files the user has placed in the proje
 
 Temporary City UI runtime assets:
 
-- `public/assets/ui/city/build.png`: starts temporary test-house construction at the current viewport center.
+- `public/assets/ui/city/build.png`: opens the temporary category-based building catalog.
 - `public/assets/ui/city/build-road.png`: enters temporary road editing mode.
-- `public/assets/ui/building-edit/move.png`: enters building edit mode after a selected building is centered.
-- `public/assets/ui/building-edit/confirm.png`: check mark; applies edit changes and exits edit mode.
-- `public/assets/ui/building-edit/rotate.png`: rotation arrow; rotates the selected building.
-- `public/assets/ui/building-edit/delete.png`: trash can; deletes the selected building.
-- `public/assets/ui/building-edit/cancel.png`: cross mark; exits edit mode without applying temporary edit changes.
-- `public/assets/ui/road-edit/road-add.png`: selects road add mode while road editing is open.
-- `public/assets/ui/road-edit/road-remove.png`: selects road remove mode while road editing is open.
+- `public/assets/ui/city/building-types/residential.png`: selects the residential building category.
+- `public/assets/ui/city/building-types/business.png`: selects the business building category.
+- `public/assets/ui/city/building-types/civic.png`: selects the civic building category.
+- `public/assets/ui/city/building-types/decor.png`: selects the decor building category.
+- `public/assets/ui/city/building-edit/move.png`: enters building edit mode after a selected building is centered.
+- `public/assets/ui/city/building-edit/confirm.png`: check mark; applies edit changes and exits edit mode.
+- `public/assets/ui/city/building-edit/rotate.png`: rotation arrow; rotates the selected building.
+- `public/assets/ui/city/building-edit/delete.png`: trash can; deletes the selected building.
+- `public/assets/ui/city/building-edit/cancel.png`: cross mark; exits edit mode without applying temporary edit changes.
+- `public/assets/ui/city/road-edit/road-add.png`: selects road add mode while road editing is open.
+- `public/assets/ui/city/road-edit/road-remove.png`: selects road remove mode while road editing is open.
 
-In building edit mode, moving is done by dragging the selected building itself. `move.png` is only the entry button for edit mode. In road edit mode, add/remove are temporary tools and `confirm.png`/`cancel.png` are reused. These icons are fixed bottom HUD controls centered horizontally above the viewport safe margin; they must not move or scale with the city camera.
+In building catalog mode, category icons are fixed bottom HUD controls and the selected building appears above them on a simple white preview card. Tapping that preview creates the selected building at the current viewport center and enters the existing building edit mode. In building edit mode, moving is done by dragging the selected building itself. `move.png` is only the entry button for edit mode. In road edit mode, add/remove are temporary tools and `confirm.png`/`cancel.png` are reused. These icons are fixed bottom HUD controls centered horizontally above the viewport safe margin; they must not move or scale with the city camera.
 
 Use transparent PNGs for runtime, preferably `128x128` pixels each, with the symbol centered and consistent across the temporary City HUD icons. The game may display them smaller, usually around `48-56` pixels, with a touch target around `56-64` pixels. Do not include text in these icon files. SVG is fine as editable source art if introduced later, but keep source SVGs outside `public/assets/`; the current Phaser runtime should load PNGs unless there is a clear reason to change the UI asset pipeline.
 

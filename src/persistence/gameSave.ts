@@ -1,4 +1,7 @@
-import { buildingDefinitionsById } from '../features/city/buildings/buildingContent';
+import {
+    buildingDefinitionsById,
+    getCurrentBuildingDefinitionId
+} from '../features/city/buildings/buildingContent';
 import {
     type BuildingDefinitionsById,
     getOccupiedCellsForBuildings,
@@ -267,7 +270,7 @@ const parsePlacedBuilding = (value: unknown): PlacedBuilding | undefined => {
 
     return {
         instanceId,
-        definitionId,
+        definitionId: getCurrentBuildingDefinitionId(definitionId),
         origin: {
             x,
             y

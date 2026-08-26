@@ -2,7 +2,7 @@ import type { Cameras, GameObjects, Input } from 'phaser';
 import { Scale, Scene } from 'phaser';
 import {
     buildingDefinitionsById,
-    testHouseDefinition
+    getDefaultBuildingDefinitionForCategory
 } from '../../features/city/buildings/buildingContent';
 import {
     deletePlacedBuilding,
@@ -21,6 +21,7 @@ import {
     renderPlacedBuildings
 } from '../../features/city/buildings/buildingRenderer';
 import type {
+    BuildingCategory,
     BuildingDefinition,
     PlacedBuilding
 } from '../../features/city/buildings/buildingTypes';
@@ -47,6 +48,7 @@ import { addRoad, clonePlacedRoads, removeRoad } from '../../features/city/roads
 import { renderPlacedRoads } from '../../features/city/roads/roadRenderer';
 import type { PlacedRoad, RoadEditTool } from '../../features/city/roads/roadTypes';
 import {
+    cityBuildingCategoryByAction,
     type CityEditUiAction,
     cityEditUiIconDefinitionByAction
 } from '../../features/city/ui/cityEditUiContent';
@@ -59,7 +61,12 @@ import type { SaveStorage } from '../../persistence/saveStorage';
 import { getViewportLayout } from '../responsive';
 import { SceneKey } from './sceneKeys';
 
-type CityEditMode = 'idle' | 'buildingSelected' | 'buildingEditing' | 'roadEditing';
+type CityEditMode =
+    | 'idle'
+    | 'buildingCatalog'
+    | 'buildingSelected'
+    | 'buildingEditing'
+    | 'roadEditing';
 
 type BuildingDragState = {
     readonly originOffset: GridCoordinate;
@@ -75,6 +82,10 @@ export class City extends Scene {
     private static readonly editIconSpacing = 68;
     private static readonly editIconBottomInset = 24;
     private static readonly editUiDepth = 10_000;
+    private static readonly buildPreviewBottomGap = 18;
+    private static readonly buildPreviewHeight = 116;
+    private static readonly buildPreviewImageMaxSize = 88;
+    private static readonly buildPreviewWidth = 144;
     private static readonly maximumPlacementClickDistance = 8;
 
     private buildingDragState?: BuildingDragState;
@@ -87,6 +98,7 @@ export class City extends Scene {
     private editUiButtons: CityEditUiButton[] = [];
     private editUiCamera?: Cameras.Scene2D.Camera;
     private editUiHighlights: GameObjects.Graphics[] = [];
+    private editUiPreviewObjects: GameObjects.GameObject[] = [];
     private hasCenteredCamera = false;
     private ignoreNextWorldPointerUp = false;
     private isEditUiPointerActive = false;
@@ -101,6 +113,7 @@ export class City extends Scene {
     private roadEditTool: RoadEditTool = 'add';
     private roadSprites: GameObjects.Image[] = [];
     private readonly saveStorage: SaveStorage = createBrowserSaveStorage();
+    private selectedBuildCategory: BuildingCategory = 'residential';
     private selectedInstanceId?: string;
 
     constructor() {
@@ -309,8 +322,16 @@ export class City extends Scene {
     }
 
     private handleGridTap(origin?: GridCoordinate) {
+        if (this.editMode === 'buildingCatalog') {
+            this.clearSelection();
+            return;
+        }
+
         if (!origin) {
-            if (this.editMode !== 'buildingEditing' && this.editMode !== 'roadEditing') {
+            if (
+                this.editMode !== 'buildingEditing' &&
+                this.editMode !== 'roadEditing'
+            ) {
                 this.clearSelection();
             }
 
@@ -345,16 +366,17 @@ export class City extends Scene {
         }
     }
 
-    private buildTestHouseAtViewportCenter() {
-        const origin = this.findAvailableTestHouseOriginNearViewportCenter();
+    private buildSelectedBuildingAtViewportCenter() {
+        const definition = this.getSelectedBuildDefinition();
+        const origin = this.findAvailableBuildingOriginNearViewportCenter(definition);
 
         if (!origin) {
             return;
         }
 
         const placedBuilding = createPlacedBuilding({
-            instanceId: createBuildingInstanceId(testHouseDefinition.id, this.nextBuildingIndex),
-            definitionId: testHouseDefinition.id,
+            instanceId: createBuildingInstanceId(definition.id, this.nextBuildingIndex),
+            definitionId: definition.id,
             origin
         });
 
@@ -365,7 +387,7 @@ export class City extends Scene {
         this.refreshCityView();
     }
 
-    private findAvailableTestHouseOriginNearViewportCenter() {
+    private findAvailableBuildingOriginNearViewportCenter(definition: BuildingDefinition) {
         const layout = getViewportLayout(this.scale.width, this.scale.height);
         const centerWorld = this.cameras.main.getWorldPoint(layout.centerX, layout.centerY);
         let bestOrigin: GridCoordinate | undefined;
@@ -376,7 +398,7 @@ export class City extends Scene {
                 const origin = { x, y };
                 const validation = validateBuildingPlacement({
                     grid: cityGridConfig,
-                    definition: testHouseDefinition,
+                    definition,
                     origin,
                     placedBuildings: this.placedBuildings,
                     definitionsById: buildingDefinitionsById,
@@ -401,6 +423,25 @@ export class City extends Scene {
         return bestOrigin;
     }
 
+    private enterBuildingCatalogMode() {
+        this.buildingDragState = undefined;
+        this.editDraftBuildings = undefined;
+        this.editDraftRoads = undefined;
+        this.editMode = 'buildingCatalog';
+        this.selectedBuildCategory = 'residential';
+        this.selectedInstanceId = undefined;
+        this.refreshCityView();
+    }
+
+    private selectBuildCategory(category: BuildingCategory) {
+        if (this.editMode !== 'buildingCatalog') {
+            return;
+        }
+
+        this.selectedBuildCategory = category;
+        this.refreshCityView();
+    }
+
     private selectBuilding(instanceId: string) {
         this.editDraftBuildings = undefined;
         this.editMode = 'buildingSelected';
@@ -412,6 +453,7 @@ export class City extends Scene {
     private clearSelection() {
         this.buildingDragState = undefined;
         this.editDraftBuildings = undefined;
+        this.editDraftRoads = undefined;
         this.editMode = 'idle';
         this.selectedInstanceId = undefined;
         this.refreshCityView();
@@ -605,9 +647,16 @@ export class City extends Scene {
     }
 
     private handleEditUiAction(action: CityEditUiAction) {
+        const buildingCategory = cityBuildingCategoryByAction.get(action);
+
+        if (buildingCategory) {
+            this.selectBuildCategory(buildingCategory);
+            return;
+        }
+
         switch (action) {
             case 'build':
-                this.buildTestHouseAtViewportCenter();
+                this.enterBuildingCatalogMode();
                 break;
             case 'buildRoad':
                 this.enterRoadEditMode();
@@ -731,6 +780,10 @@ export class City extends Scene {
             return ['confirm', 'rotate', 'delete', 'cancel'];
         }
 
+        if (this.editMode === 'buildingCatalog') {
+            return ['selectResidential', 'selectBusiness', 'selectCivic', 'selectDecor'];
+        }
+
         return this.selectedInstanceId ? ['enterEdit'] : ['buildRoad', 'build'];
     }
 
@@ -772,8 +825,13 @@ export class City extends Scene {
             button.sprite.destroy();
         }
 
+        for (const previewObject of this.editUiPreviewObjects) {
+            previewObject.destroy();
+        }
+
         this.editUiHighlights = [];
         this.editUiButtons = [];
+        this.editUiPreviewObjects = [];
     }
 
     private layoutEditUi() {
@@ -801,9 +859,19 @@ export class City extends Scene {
                 this.drawActiveEditUiHighlight(sprite);
             }
         });
+
+        if (this.editMode === 'buildingCatalog') {
+            this.renderBuildPreview(centerX, centerY, layout);
+        }
     }
 
     private isEditUiActionActive(action: CityEditUiAction) {
+        const buildingCategory = cityBuildingCategoryByAction.get(action);
+
+        if (this.editMode === 'buildingCatalog' && buildingCategory) {
+            return buildingCategory === this.selectedBuildCategory;
+        }
+
         return (
             this.editMode === 'roadEditing' &&
             ((action === 'roadAdd' && this.roadEditTool === 'add') ||
@@ -823,6 +891,53 @@ export class City extends Scene {
         highlight.strokeRect(x, y, size, size);
         this.cameras.main.ignore(highlight);
         this.editUiHighlights.push(highlight);
+    }
+
+    private renderBuildPreview(
+        centerX: number,
+        iconCenterY: number,
+        layout: ReturnType<typeof getViewportLayout>
+    ) {
+        const definition = this.getSelectedBuildDefinition();
+        const width = Math.min(City.buildPreviewWidth, layout.width - layout.safeMargin * 2);
+        const height = City.buildPreviewHeight;
+        const halfHeight = height / 2;
+        const requestedCenterY =
+            iconCenterY -
+            City.editIconDisplaySize / 2 -
+            City.buildPreviewBottomGap -
+            halfHeight;
+        const centerY = Math.max(layout.safeMargin + halfHeight, requestedCenterY);
+        const card = this.add
+            .rectangle(centerX, centerY, width, height, 0xffffff, 0.94)
+            .setDepth(City.editUiDepth - 3)
+            .setStrokeStyle(2, 0xffffff, 1)
+            .setInteractive({ useHandCursor: true });
+        const preview = this.add
+            .image(centerX, centerY + 4, definition.asset.key)
+            .setDepth(City.editUiDepth - 2);
+        const maxImageWidth = width - 24;
+        const maxImageHeight = Math.min(City.buildPreviewImageMaxSize, height - 20);
+        const frameScale = Math.min(
+            maxImageWidth / preview.frame.width,
+            maxImageHeight / preview.frame.height
+        );
+
+        preview.setDisplaySize(preview.frame.width * frameScale, preview.frame.height * frameScale);
+        this.cameras.main.ignore([card, preview]);
+        this.editUiPreviewObjects.push(card, preview);
+
+        card.on('pointerdown', () => {
+            this.isEditUiPointerActive = true;
+            this.ignoreNextWorldPointerUp = true;
+        });
+        card.on('pointerup', () => {
+            this.buildSelectedBuildingAtViewportCenter();
+            this.isEditUiPointerActive = false;
+        });
+        card.on('pointerupoutside', () => {
+            this.isEditUiPointerActive = false;
+        });
     }
 
     private ignoreWorldObjectsInEditUiCamera() {
@@ -890,6 +1005,10 @@ export class City extends Scene {
         return placedBuilding
             ? buildingDefinitionsById.get(placedBuilding.definitionId)
             : undefined;
+    }
+
+    private getSelectedBuildDefinition() {
+        return getDefaultBuildingDefinitionForCategory(this.selectedBuildCategory);
     }
 
     private loadPersistedGameState() {

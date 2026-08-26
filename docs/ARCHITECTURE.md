@@ -53,7 +53,7 @@ src/
     saveStorage.ts
 ```
 
-The current implemented City feature is a logical isometric grid with temporary debug rendering, camera/input foundation, first data-driven temporary building pipeline, temporary icon-based building edit controls, temporary road add/remove editing with neighbor-aware visuals, and local browser save/load through project-owned persistence modules. Tower, economy, and platform modules are planned architecture, not current implementation.
+The current implemented City feature is a logical isometric grid with temporary debug rendering, camera/input foundation, representative data-driven building content for the four current categories, temporary category-based build catalog and building edit controls, temporary road add/remove editing with neighbor-aware visuals, and local browser save/load through project-owned persistence modules. Tower, economy, and platform modules are planned architecture, not current implementation.
 
 ## Growth Direction
 

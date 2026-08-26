@@ -4,9 +4,9 @@ This roadmap defines development order, not release dates. Break each phase into
 
 ## Current State
 
-Current completed roadmap phase: Phase 8 - Road Foundation.
+Current completed roadmap phase: Phase 9 - Real Building Content Pipeline.
 
-Next roadmap phase: Phase 9 - Real Building Content Pipeline.
+Next roadmap phase: Phase 10 - City Simulation.
 
 Phase 0 is complete: Phaser + TypeScript + Vite setup, concise docs, project metadata, dev/build scripts, typecheck, Biome formatting/linting, Vitest unit test setup, and production build verification are in place.
 
@@ -25,6 +25,8 @@ Phase 6 is complete: placed buildings can be selected, centered by camera pan, m
 Phase 7 is complete: the test city loads from and saves to a versioned, serializable save schema through project-owned persistence modules. The current browser implementation uses local storage for development and autosaves after confirmed building or road edits.
 
 Phase 8 is complete: it added temporary logical roads and the ability to edit them. Roads can be added and removed through temporary icon controls, rendered from neighbor-aware road tiles, kept from overlapping building footprint cells, and saved in serializable city state. Building road-access effects are a later simulation/UI task and are not implemented yet.
+
+Phase 9 is complete: it replaced the one temporary test-house pipeline with representative residential, business, civic, and decor building definitions, runtime assets, category build icons, a temporary category-based build catalog, and a preview-card flow that creates the selected building in the existing edit mode.
 
 Economy, Tower, and platform systems are not implemented yet.
 
@@ -118,11 +120,13 @@ Do not add complex traffic simulation.
 
 ## Phase 9 - Real Building Content Pipeline
 
+Status: complete.
+
 Goal: replace temporary building data with representative real content.
 
-Add at least one representative residential, business, civic, and decor example. Verify Blender/runtime camera, scale, anchor, orientation, and resolution before producing many buildings.
+Added one representative residential, business, civic, and decor example. The temporary build button now opens category icons, highlights the selected category, shows the selected building sprite on a white preview card, and creates that building through the existing move/rotate/delete/confirm edit flow.
 
-Before this phase, the user should provide representative building images or source-art direction.
+Before producing many buildings, keep verifying Blender/runtime camera, scale, anchor, orientation, and resolution in the real Phaser grid.
 
 ## Phase 10 - City Simulation
 

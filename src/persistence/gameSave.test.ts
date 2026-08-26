@@ -81,6 +81,43 @@ describe('game save persistence', () => {
         });
     });
 
+    it('normalizes old temporary building content ids in current saves', () => {
+        expect(
+            loadGameStateFromRawSave({
+                saveVersion: currentSaveVersion,
+                city: {
+                    placedBuildings: [
+                        {
+                            instanceId: 'test_house_001',
+                            definitionId: 'test_house',
+                            origin: { x: 5, y: 5 },
+                            orientation: 0
+                        }
+                    ],
+                    placedRoads: [],
+                    nextBuildingIndex: 2
+                }
+            })
+        ).toEqual({
+            status: 'loaded',
+            state: {
+                city: {
+                    placedBuildings: [
+                        {
+                            instanceId: 'test_house_001',
+                            definitionId: 'residential_house_small',
+                            origin: { x: 5, y: 5 },
+                            orientation: 0
+                        }
+                    ],
+                    placedRoads: [],
+                    nextBuildingIndex: 2
+                }
+            },
+            migrated: false
+        });
+    });
+
     it('rejects city saves with overlapping buildings', () => {
         expect(
             loadGameStateFromRawSave({
