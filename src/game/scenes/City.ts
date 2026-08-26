@@ -27,7 +27,10 @@ import type {
 } from '../../features/city/buildings/buildingTypes';
 import { cityCameraConfig } from '../../features/city/camera/cityCamera';
 import { CityCameraInputController } from '../../features/city/camera/phaserCityCameraInput';
-import { drawIsometricDebugGrid } from '../../features/city/grid/debugGridRenderer';
+import {
+    debugGridGroundColor,
+    drawIsometricDebugGrid
+} from '../../features/city/grid/debugGridRenderer';
 import {
     cityGridConfig,
     type GridCoordinate,
@@ -36,6 +39,7 @@ import {
     getTileCenter,
     isGridCellInsideBounds,
     type ScreenCoordinate,
+    type ScreenBounds,
     screenToGridCell
 } from '../../features/city/grid/isometricGrid';
 import {
@@ -87,6 +91,7 @@ export class City extends Scene {
     private static readonly buildPreviewImageMaxSize = 88;
     private static readonly buildPreviewWidth = 144;
     private static readonly maximumPlacementClickDistance = 8;
+    private static readonly groundVisualLineMarginCells = 4;
 
     private buildingDragState?: BuildingDragState;
     private buildingSprites: GameObjects.Image[] = [];
@@ -121,7 +126,7 @@ export class City extends Scene {
     }
 
     create() {
-        this.cameras.main.setBackgroundColor(0x87c7d8);
+        this.cameras.main.setBackgroundColor(debugGridGroundColor);
         this.loadPersistedGameState();
 
         this.debugGrid = this.add.graphics();
@@ -157,11 +162,14 @@ export class City extends Scene {
 
         camera.setViewport(0, 0, layout.width, layout.height);
         this.configureEditUiCamera(layout);
-        this.configureCameraBounds(layout);
+        this.configureCameraBounds();
 
         if (!this.hasCenteredCamera) {
             camera.setZoom(cityCameraConfig.initialZoom);
-            camera.centerOn(0, 0);
+            const initialCameraCenter = this.getInitialCameraCenter();
+
+            camera.centerOn(initialCameraCenter.x, initialCameraCenter.y);
+            camera.setScroll(camera.clampX(camera.scrollX), camera.clampY(camera.scrollY));
             this.hasCenteredCamera = true;
         } else if (camera.useBounds) {
             camera.setScroll(camera.clampX(camera.scrollX), camera.clampY(camera.scrollY));
@@ -170,18 +178,57 @@ export class City extends Scene {
         this.refreshCityView();
     }
 
-    private configureCameraBounds(layout: ReturnType<typeof getViewportLayout>) {
+    private getInitialCameraCenter(): ScreenCoordinate {
+        const firstBuilding = this.placedBuildings[0];
+
+        if (firstBuilding) {
+            const definition = buildingDefinitionsById.get(firstBuilding.definitionId);
+
+            return definition
+                ? getBuildingWorldAnchorPoint(
+                      definition,
+                      firstBuilding,
+                      cityGridConfig,
+                      this.gridOrigin
+                  )
+                : getTileCenter(cityGridConfig, firstBuilding.origin, this.gridOrigin);
+        }
+
+        const firstRoad = this.placedRoads[0];
+
+        return firstRoad ? getTileCenter(cityGridConfig, firstRoad, this.gridOrigin) : { x: 0, y: 0 };
+    }
+
+    private configureCameraBounds() {
         const camera = this.cameras.main;
         const gridBounds = getGridScreenBounds(cityGridConfig, this.gridOrigin);
-        const paddingX = Math.max(layout.width, cityGridConfig.tileWidth * 2);
-        const paddingY = Math.max(layout.height, cityGridConfig.tileHeight * 2);
 
         camera.setBounds(
-            gridBounds.left - paddingX,
-            gridBounds.top - paddingY,
-            gridBounds.width + paddingX * 2,
-            gridBounds.height + paddingY * 2
+            gridBounds.left,
+            gridBounds.top,
+            gridBounds.width,
+            gridBounds.height
         );
+    }
+
+    private getGroundVisualBounds(): ScreenBounds {
+        const gridBounds = getGridScreenBounds(cityGridConfig, this.gridOrigin);
+        const layout = getViewportLayout(this.scale.width, this.scale.height);
+        const paddingX = layout.width / cityCameraConfig.minZoom;
+        const paddingY = layout.height / cityCameraConfig.minZoom;
+        const left = gridBounds.left - paddingX;
+        const top = gridBounds.top - paddingY;
+        const right = gridBounds.right + paddingX;
+        const bottom = gridBounds.bottom + paddingY;
+
+        return {
+            left,
+            top,
+            right,
+            bottom,
+            width: right - left,
+            height: bottom - top
+        };
     }
 
     private handlePointerDown(pointer: Input.Pointer) {
@@ -699,6 +746,8 @@ export class City extends Scene {
         drawIsometricDebugGrid(debugGrid, {
             grid: cityGridConfig,
             origin: this.gridOrigin,
+            visualBounds: this.getGroundVisualBounds(),
+            visualMarginCells: City.groundVisualLineMarginCells,
             occupiedCells: getOccupiedCellsForBuildings(
                 this.getActivePlacedBuildings(),
                 buildingDefinitionsById

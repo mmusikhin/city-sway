@@ -25,6 +25,8 @@ describe('isometric grid projection', () => {
             azimuthDegrees: 45,
             elevationDegrees: 45
         });
+        expect(cityGridConfig.columns).toBe(80);
+        expect(cityGridConfig.rows).toBe(80);
         expect(cityGridConfig.tileWidth).toBe(128);
         expect(cityGridConfig.tileHeight).toBe(91);
         expect(cityGridConfig.tileHeight / cityGridConfig.tileWidth).toBeCloseTo(Math.SQRT1_2, 2);

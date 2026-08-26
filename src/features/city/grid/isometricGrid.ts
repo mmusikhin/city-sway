@@ -37,11 +37,13 @@ export type ScreenBounds = {
 };
 
 const zeroOrigin: ScreenCoordinate = { x: 0, y: 0 };
+const cityGridColumns = 80;
+const cityGridRows = 80;
 const cityTileWidth = 128;
 
 export const cityGridConfig = {
-    columns: 12,
-    rows: 12,
+    columns: cityGridColumns,
+    rows: cityGridRows,
     tileWidth: cityTileWidth,
     tileHeight: Math.round(cityTileWidth * Math.SQRT1_2)
 } satisfies IsometricGridConfig;

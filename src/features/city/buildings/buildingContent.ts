@@ -101,7 +101,7 @@ export const initialPlacedBuildings = [
     {
         instanceId: 'residential_house_small_001',
         definitionId: residentialHouseSmallDefinition.id,
-        origin: { x: 5, y: 5 },
+        origin: { x: 40, y: 40 },
         orientation: 0
     }
 ] as const satisfies readonly PlacedBuilding[];
