@@ -15,6 +15,7 @@ const playableFillColors = [0x6fae68, 0x75b86e] as const;
 const playableGridLineColor = 0x3f7f5a;
 const nonPlayableGridLineColor = 0x356b43;
 export const debugGridGroundColor = 0x4f8f58;
+export const debugGridDepth = -100_000;
 
 type DrawDebugGridOptions = {
     readonly grid: IsometricGridConfig;

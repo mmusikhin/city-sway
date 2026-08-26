@@ -28,6 +28,7 @@ import type {
 import { cityCameraConfig } from '../../features/city/camera/cityCamera';
 import { CityCameraInputController } from '../../features/city/camera/phaserCityCameraInput';
 import {
+    debugGridDepth,
     debugGridGroundColor,
     drawIsometricDebugGrid
 } from '../../features/city/grid/debugGridRenderer';
@@ -129,7 +130,7 @@ export class City extends Scene {
         this.cameras.main.setBackgroundColor(debugGridGroundColor);
         this.loadPersistedGameState();
 
-        this.debugGrid = this.add.graphics();
+        this.debugGrid = this.add.graphics().setDepth(debugGridDepth);
         this.cameraInput = new CityCameraInputController({
             scene: this,
             camera: this.cameras.main,
