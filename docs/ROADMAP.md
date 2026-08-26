@@ -4,7 +4,9 @@ This roadmap defines development order, not release dates. Break each phase into
 
 ## Current State
 
-Current roadmap phase: Phase 8 - Road Foundation.
+Current completed roadmap phase: Phase 8 - Road Foundation.
+
+Next roadmap phase: Phase 9 - Real Building Content Pipeline.
 
 Phase 0 is complete: Phaser + TypeScript + Vite setup, concise docs, project metadata, dev/build scripts, typecheck, Biome formatting/linting, Vitest unit test setup, and production build verification are in place.
 
@@ -20,9 +22,9 @@ Phase 5 is complete: the City feature has the first data-driven temporary buildi
 
 Phase 6 is complete: placed buildings can be selected, centered by camera pan, moved to valid cells, rotated through logical orientation values, and deleted through temporary icon-based controls. Edit mode uses a temporary serializable draft: confirm applies changes, cancel discards them. Final UI style is still user-directed and not implemented yet.
 
-Phase 7 is complete: the test city loads from and saves to a versioned, serializable save schema through project-owned persistence modules. The current browser implementation uses local storage for development and autosaves after confirmed building edits.
+Phase 7 is complete: the test city loads from and saves to a versioned, serializable save schema through project-owned persistence modules. The current browser implementation uses local storage for development and autosaves after confirmed building or road edits.
 
-Phase 8 is in progress: roads can be added and removed through temporary icon controls, rendered from neighbor-aware road tiles, and saved in serializable city state. Road access requirements for buildings are not implemented yet.
+Phase 8 is complete: it added temporary logical roads and the ability to edit them. Roads can be added and removed through temporary icon controls, rendered from neighbor-aware road tiles, kept from overlapping building footprint cells, and saved in serializable city state. Building road-access effects are a later simulation/UI task and are not implemented yet.
 
 Economy, Tower, and platform systems are not implemented yet.
 
@@ -106,11 +108,11 @@ The logical save schema must stay platform-independent.
 
 ## Phase 8 - Road Foundation
 
-Status: in progress.
+Status: complete.
 
 Goal: introduce roads and their relationship to city construction.
 
-Add logical road representation, placement, rendering, occupancy, initial road/building placement relationship, and road visual resolution as needed. Current implementation covers temporary road add/remove editing, road rendering, road/building cell occupancy, road visuals selected from neighboring road cells, and persistence. Building road-access requirements are intentionally not implemented yet.
+Added logical road representation, temporary road add/remove editing, road rendering, road/building cell occupancy, road visuals selected from neighboring road cells, and persistence. Building road-access effects are intentionally not part of this phase.
 
 Do not add complex traffic simulation.
 
@@ -128,6 +130,8 @@ Goal: implement the core growth loop.
 
 Add residential potential population, civic population capacity, actual population, business utilization, income, currency updates, city statistics, and feedback when an important category is insufficient.
 
+City simulation must gate normal building effects by road access: a building with no edge-adjacent road should contribute no income, population, capacity, or other city-stat benefit until it is connected.
+
 Keep simulation deterministic and testable outside Phaser where practical.
 
 ## Phase 11 - City UI
@@ -135,6 +139,8 @@ Keep simulation deterministic and testable outside Phaser where practical.
 Goal: expose working city systems clearly.
 
 Show currency, population, capacity, income, build controls, selected building information, statistics, and warnings/needs as those systems exist.
+
+When road access requirements are implemented, show a clear world-space need-road icon near disconnected buildings so the player understands that they should build a road next to the building or move the building closer to an existing road.
 
 UI displays state and requests actions; it does not own economy or placement rules.
 

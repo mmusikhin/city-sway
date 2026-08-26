@@ -52,6 +52,8 @@ Persist logical city/grid coordinates, not screen pixel coordinates. Screen coor
 
 Road saves should represent logical road state, not road sprites.
 
+Road-access status and need-road warnings are derived from placed buildings plus placed roads. Do not persist them unless a future requirement needs a cached value with an explicit migration plan.
+
 ## Progress Data
 
 - Currency is persistent game state and should change through explicit game operations.

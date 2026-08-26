@@ -39,7 +39,7 @@ City mode is the main destination when the player opens the game. The player own
 
 The city is built on a logical grid and should be expandable in multiple directions. Early gameplay may display each building as one placement cell for simplicity, but the actual footprint may already be larger, such as `3x3`. The data and placement architecture must preserve footprint dimensions and must not assume that all buildings are square; future buildings may be rectangular or irregular.
 
-Roads are part of city construction and should affect placement/access rules when implemented. Road logic must remain separate from building definitions and economy formulas.
+Roads are part of city construction and should affect access rules when implemented. A normal building should contribute no income, population, capacity, or other city-stat benefit unless at least one of its footprint cells is edge-adjacent to a road. The game should show a clear need-road icon near disconnected buildings so the player knows to build a road next to the building or move the building closer to an existing road. Road logic must remain separate from building definitions and economy formulas.
 
 The player should eventually be able to place, move, rotate, and delete buildings. Rotation may switch between available rendered orientations rather than rotate a sprite in realtime.
 
@@ -61,7 +61,7 @@ actual population -> business demand / utilization
 business buildings -> income
 ```
 
-Successful city growth requires balancing residential, civic, and business construction. Exact formulas belong in balance/content data and deterministic simulation systems, not in this document.
+Successful city growth requires balancing residential, civic, and business construction, with road access deciding whether normal placed buildings are active. Exact formulas belong in balance/content data and deterministic simulation systems, not in this document.
 
 ## Tower Gameplay
 

@@ -73,6 +73,8 @@ Orientation is logical game data, such as `orientation: 0` or a typed equivalent
 - Business buildings generate income through the generic economy simulation, with effective utilization depending on available population.
 - Decor is primarily visual and should not be required for the basic city growth loop unless the game design changes.
 
+These category effects apply only when the placed building has road access once that rule is implemented. Road access is derived from city layout and must not be copied into static building definitions.
+
 Ordinary buildings in these categories should use shared systems. Add unique behavior only when the design genuinely requires it.
 
 ## Quests

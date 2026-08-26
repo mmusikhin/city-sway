@@ -159,6 +159,8 @@ The current implementation keeps these boundaries in `src/features/city/building
 
 Roads belong to the City feature but remain separate from building definitions and economy formulas. Current roads are one logical grid cell each, edited through a temporary draft, rendered below buildings, and resolved from direct north/east/south/west road neighbors. Roads and buildings should not occupy the same logical cell. Do not implement complex traffic simulation unless the game design explicitly needs it.
 
+Future road-access logic should be a small deterministic City domain helper: given placed buildings, building definitions, and placed roads, it determines whether each building has edge-adjacent road access. City simulation should consume that derived accessibility state so disconnected normal buildings contribute no income, population, capacity, or other city-stat benefit. UI can render a derived need-road warning icon near inaccessible buildings, but persistent state should remain only buildings and roads.
+
 ## Persistence
 
 `src/persistence/` owns the current save schema, save parsing, migration entry point, serialization, and storage abstraction. The browser development adapter stores the same logical save data in `localStorage`; future platform/cloud storage should transport that schema through adapters instead of changing gameplay code.
@@ -176,7 +178,7 @@ actual population -> business utilization
 business -> income
 ```
 
-Do not write economy formulas directly into Phaser scene callbacks or UI components.
+Road access gates the loop: disconnected normal buildings are inactive for simulation output until they are adjacent to a road. Do not write economy formulas or road-access calculations directly into Phaser scene callbacks or UI components.
 
 ## Tower Architecture
 
