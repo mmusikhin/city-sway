@@ -5,17 +5,25 @@ import {
     gridToScreen,
     type IsometricGridConfig,
     isGridCellInsideBounds,
-    type ScreenCoordinate,
     type ScreenBounds,
+    type ScreenCoordinate,
     screenToGrid,
     type TileCorners
 } from './isometricGrid';
 
 const playableFillColors = [0x6fae68, 0x75b86e] as const;
+const playableGroundColor = 0x69aa63;
 const playableGridLineColor = 0x3f7f5a;
-const nonPlayableGridLineColor = 0x356b43;
+const playableGridBoundaryColor = 0x2f6c43;
 export const debugGridGroundColor = 0x4f8f58;
 export const debugGridDepth = -100_000;
+
+export type GridCellRange = {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minY: number;
+    readonly maxY: number;
+};
 
 type DrawDebugGridOptions = {
     readonly grid: IsometricGridConfig;
@@ -23,6 +31,7 @@ type DrawDebugGridOptions = {
     readonly occupiedCells?: readonly GridCoordinate[];
     readonly selectedCells?: readonly GridCoordinate[];
     readonly visualBounds?: ScreenBounds;
+    readonly visibleCellRange?: GridCellRange;
     readonly visualMarginCells?: number;
 };
 
@@ -55,13 +64,12 @@ const strokeDiamond = (graphics: GameObjects.Graphics, corners: TileCorners) => 
 const getPlayableFillColor = (coordinate: GridCoordinate) =>
     playableFillColors[Math.abs(coordinate.x + coordinate.y) % playableFillColors.length];
 
-const drawContinuousGrid = (
-    graphics: GameObjects.Graphics,
+export const getVisibleGridCellRange = (
     grid: IsometricGridConfig,
     origin: ScreenCoordinate,
     bounds: ScreenBounds,
     visualMarginCells: number
-) => {
+): GridCellRange => {
     const boundsCorners = [
         { x: bounds.left, y: bounds.top },
         { x: bounds.right, y: bounds.top },
@@ -69,39 +77,78 @@ const drawContinuousGrid = (
         { x: bounds.left, y: bounds.bottom }
     ];
     const gridCorners = boundsCorners.map((corner) => screenToGrid(grid, corner, origin));
-    const minX = Math.floor(Math.min(...gridCorners.map((corner) => corner.x))) - visualMarginCells;
-    const maxX = Math.ceil(Math.max(...gridCorners.map((corner) => corner.x))) + visualMarginCells;
-    const minY = Math.floor(Math.min(...gridCorners.map((corner) => corner.y))) - visualMarginCells;
-    const maxY = Math.ceil(Math.max(...gridCorners.map((corner) => corner.y))) + visualMarginCells;
 
-    graphics.fillStyle(debugGridGroundColor, 1);
-    graphics.fillRect(bounds.left, bounds.top, bounds.width, bounds.height);
-    graphics.lineStyle(1, nonPlayableGridLineColor, 0.64);
+    return {
+        minX: clamp(
+            Math.floor(Math.min(...gridCorners.map((corner) => corner.x))) - visualMarginCells,
+            0,
+            grid.columns
+        ),
+        maxX: clamp(
+            Math.ceil(Math.max(...gridCorners.map((corner) => corner.x))) + visualMarginCells,
+            0,
+            grid.columns
+        ),
+        minY: clamp(
+            Math.floor(Math.min(...gridCorners.map((corner) => corner.y))) - visualMarginCells,
+            0,
+            grid.rows
+        ),
+        maxY: clamp(
+            Math.ceil(Math.max(...gridCorners.map((corner) => corner.y))) + visualMarginCells,
+            0,
+            grid.rows
+        )
+    };
+};
 
-    for (let x = minX; x <= maxX; x += 1) {
-        const start = gridToScreen(grid, { x, y: minY }, origin);
-        const end = gridToScreen(grid, { x, y: maxY }, origin);
+const drawPlayableGround = (
+    graphics: GameObjects.Graphics,
+    grid: IsometricGridConfig,
+    origin: ScreenCoordinate
+) => {
+    const top = gridToScreen(grid, { x: 0, y: 0 }, origin);
+    const right = gridToScreen(grid, { x: grid.columns, y: 0 }, origin);
+    const bottom = gridToScreen(grid, { x: grid.columns, y: grid.rows }, origin);
+    const left = gridToScreen(grid, { x: 0, y: grid.rows }, origin);
+
+    graphics.fillStyle(playableGroundColor, 1);
+    graphics.beginPath();
+    graphics.moveTo(top.x, top.y);
+    graphics.lineTo(right.x, right.y);
+    graphics.lineTo(bottom.x, bottom.y);
+    graphics.lineTo(left.x, left.y);
+    graphics.closePath();
+    graphics.fillPath();
+
+    graphics.lineStyle(2, playableGridBoundaryColor, 0.9);
+    graphics.strokePath();
+};
+
+const drawVisibleGridLines = (
+    graphics: GameObjects.Graphics,
+    grid: IsometricGridConfig,
+    origin: ScreenCoordinate,
+    range: GridCellRange
+) => {
+    if (range.minX === range.maxX || range.minY === range.maxY) {
+        return;
+    }
+
+    graphics.lineStyle(1, playableGridLineColor, 0.64);
+
+    for (let x = range.minX; x <= range.maxX; x += 1) {
+        const start = gridToScreen(grid, { x, y: range.minY }, origin);
+        const end = gridToScreen(grid, { x, y: range.maxY }, origin);
 
         graphics.lineBetween(start.x, start.y, end.x, end.y);
     }
 
-    for (let y = minY; y <= maxY; y += 1) {
-        const start = gridToScreen(grid, { x: minX, y }, origin);
-        const end = gridToScreen(grid, { x: maxX, y }, origin);
+    for (let y = range.minY; y <= range.maxY; y += 1) {
+        const start = gridToScreen(grid, { x: range.minX, y }, origin);
+        const end = gridToScreen(grid, { x: range.maxX, y }, origin);
 
         graphics.lineBetween(start.x, start.y, end.x, end.y);
-    }
-
-    for (let y = 0; y < grid.rows; y += 1) {
-        for (let x = 0; x < grid.columns; x += 1) {
-            const coordinate = { x, y };
-            const corners = getTileCorners(grid, coordinate, origin);
-
-            graphics.fillStyle(getPlayableFillColor(coordinate), 0.82);
-            drawDiamond(graphics, corners);
-            graphics.lineStyle(1, playableGridLineColor, 0.72);
-            strokeDiamond(graphics, corners);
-        }
     }
 };
 
@@ -115,54 +162,39 @@ export const drawIsometricDebugGrid = (
         occupiedCells = [],
         selectedCells = [],
         visualBounds,
+        visibleCellRange,
         visualMarginCells = 0
     } = options;
+    const cellRange =
+        visibleCellRange ??
+        (visualBounds
+            ? getVisibleGridCellRange(grid, origin, visualBounds, visualMarginCells)
+            : {
+                  minX: 0,
+                  maxX: grid.columns,
+                  minY: 0,
+                  maxY: grid.rows
+              });
 
     graphics.clear();
-
-    if (visualBounds) {
-        drawContinuousGrid(graphics, grid, origin, visualBounds, visualMarginCells);
-    } else {
-        const gridMin = -visualMarginCells;
-        const gridMaxX = grid.columns + visualMarginCells;
-        const gridMaxY = grid.rows + visualMarginCells;
-
-        for (let y = gridMin; y < gridMaxY; y += 1) {
-            for (let x = gridMin; x < gridMaxX; x += 1) {
-                const coordinate = { x, y };
-                const corners = getTileCorners(grid, coordinate, origin);
-                const isPlayableCell = isGridCellInsideBounds(grid, coordinate);
-
-                graphics.fillStyle(
-                    isPlayableCell ? getPlayableFillColor(coordinate) : debugGridGroundColor,
-                    isPlayableCell ? 0.82 : 1
-                );
-                drawDiamond(graphics, corners);
-                graphics.lineStyle(
-                    1,
-                    isPlayableCell ? playableGridLineColor : nonPlayableGridLineColor,
-                    isPlayableCell ? 0.72 : 0.64
-                );
-                strokeDiamond(graphics, corners);
-            }
-        }
-    }
+    drawPlayableGround(graphics, grid, origin);
+    drawVisibleGridLines(graphics, grid, origin, cellRange);
 
     for (const occupiedCell of occupiedCells) {
-        if (!isGridCellInsideBounds(grid, occupiedCell)) {
+        if (!isDrawableCell(grid, occupiedCell, cellRange)) {
             continue;
         }
 
         const corners = getTileCorners(grid, occupiedCell, origin);
 
-        graphics.fillStyle(0x3a6fa2, 0.3);
+        graphics.fillStyle(getPlayableFillColor(occupiedCell), 0.3);
         drawDiamond(graphics, corners);
         graphics.lineStyle(2, 0x1c4e73, 0.86);
         strokeDiamond(graphics, corners);
     }
 
     for (const selectedCell of selectedCells) {
-        if (!isGridCellInsideBounds(grid, selectedCell)) {
+        if (!isDrawableCell(grid, selectedCell, cellRange)) {
             continue;
         }
 
@@ -173,5 +205,13 @@ export const drawIsometricDebugGrid = (
         graphics.lineStyle(4, 0xffffff, 0.95);
         strokeDiamond(graphics, corners);
     }
-
 };
+
+const isDrawableCell = (grid: IsometricGridConfig, cell: GridCoordinate, range: GridCellRange) =>
+    isGridCellInsideBounds(grid, cell) &&
+    cell.x >= range.minX &&
+    cell.x < range.maxX &&
+    cell.y >= range.minY &&
+    cell.y < range.maxY;
+
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);

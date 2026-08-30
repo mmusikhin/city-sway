@@ -18,7 +18,7 @@ Phase 3 is complete: the City feature has logical grid configuration, centralize
 
 Phase 4 is complete: the City scene supports desktop drag pan, mouse-wheel zoom, mobile drag, pinch zoom, camera bounds, and pointer-to-grid picking through camera world coordinates.
 
-Phase 5 is complete: the City feature has the first data-driven temporary building, serializable placed building state, footprint validation, occupied-cell debug rendering, asset preload, and Phaser building rendering. The placement model supports multi-cell and irregular footprints.
+Phase 5 is complete: the City feature has the first data-driven temporary building, serializable placed building state, footprint validation, selected-footprint debug rendering, asset preload, and Phaser building rendering. The placement model supports multi-cell and irregular footprints.
 
 Phase 6 is complete: placed buildings can be selected, centered by camera pan, moved to valid cells, rotated through logical orientation values, and deleted through temporary icon-based controls. Edit mode uses a temporary serializable draft: confirm applies changes, cancel discards them. Final UI style is still user-directed and not implemented yet.
 

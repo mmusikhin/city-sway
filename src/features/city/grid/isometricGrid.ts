@@ -147,15 +147,12 @@ export const getGridScreenBounds = (
     grid: IsometricGridConfig,
     origin: ScreenCoordinate = zeroOrigin
 ): ScreenBounds => {
-    const points: ScreenCoordinate[] = [];
-
-    for (let y = 0; y < grid.rows; y += 1) {
-        for (let x = 0; x < grid.columns; x += 1) {
-            const corners = getTileCorners(grid, { x, y }, origin);
-
-            points.push(corners.top, corners.right, corners.bottom, corners.left);
-        }
-    }
+    const points = [
+        gridToScreen(grid, { x: 0, y: 0 }, origin),
+        gridToScreen(grid, { x: grid.columns, y: 0 }, origin),
+        gridToScreen(grid, { x: grid.columns, y: grid.rows }, origin),
+        gridToScreen(grid, { x: 0, y: grid.rows }, origin)
+    ];
 
     const left = Math.min(...points.map((point) => point.x));
     const right = Math.max(...points.map((point) => point.x));

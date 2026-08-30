@@ -30,38 +30,38 @@ import { CityCameraInputController } from '../../features/city/camera/phaserCity
 import {
     debugGridDepth,
     debugGridGroundColor,
-    drawIsometricDebugGrid
+    drawIsometricDebugGrid,
+    type GridCellRange,
+    getVisibleGridCellRange
 } from '../../features/city/grid/debugGridRenderer';
 import {
     cityGridConfig,
     type GridCoordinate,
     getCenteredGridOrigin,
+    getGridCoordinateKey,
     getGridScreenBounds,
     getTileCenter,
     isGridCellInsideBounds,
-    type ScreenCoordinate,
     type ScreenBounds,
+    type ScreenCoordinate,
     screenToGridCell
 } from '../../features/city/grid/isometricGrid';
+import { addRoad, clonePlacedRoads, removeRoad } from '../../features/city/roads/roadEditing';
+import { renderPlacedRoads } from '../../features/city/roads/roadRenderer';
+import type { PlacedRoad, RoadEditTool } from '../../features/city/roads/roadTypes';
 import {
     type CityState,
     clonePlacedBuildings,
     createBuildingInstanceId,
     createInitialCityState
 } from '../../features/city/state/cityState';
-import { addRoad, clonePlacedRoads, removeRoad } from '../../features/city/roads/roadEditing';
-import { renderPlacedRoads } from '../../features/city/roads/roadRenderer';
-import type { PlacedRoad, RoadEditTool } from '../../features/city/roads/roadTypes';
 import {
-    cityBuildingCategoryByAction,
     type CityEditUiAction,
+    cityBuildingCategoryByAction,
     cityEditUiIconDefinitionByAction
 } from '../../features/city/ui/cityEditUiContent';
 import { createBrowserSaveStorage } from '../../persistence/browserSaveStorage';
-import {
-    loadGameStateFromSerializedSave,
-    serializeGameState
-} from '../../persistence/gameSave';
+import { loadGameStateFromSerializedSave, serializeGameState } from '../../persistence/gameSave';
 import type { SaveStorage } from '../../persistence/saveStorage';
 import { getViewportLayout } from '../responsive';
 import { SceneKey } from './sceneKeys';
@@ -98,6 +98,8 @@ export class City extends Scene {
     private buildingSprites: GameObjects.Image[] = [];
     private cameraInput?: CityCameraInputController;
     private debugGrid?: GameObjects.Graphics;
+    private debugGridRangeKey?: string;
+    private debugGridRenderKey?: string;
     private editDraftBuildings?: PlacedBuilding[];
     private editDraftRoads?: PlacedRoad[];
     private editMode: CityEditMode = 'idle';
@@ -134,6 +136,7 @@ export class City extends Scene {
         this.cameraInput = new CityCameraInputController({
             scene: this,
             camera: this.cameras.main,
+            onCameraChanged: () => this.drawGrid(),
             shouldHandlePointer: () =>
                 this.buildingDragState === undefined && !this.isEditUiPointerActive
         });
@@ -155,6 +158,10 @@ export class City extends Scene {
         });
 
         this.layoutScene();
+    }
+
+    update() {
+        this.drawGrid();
     }
 
     private layoutScene() {
@@ -197,30 +204,30 @@ export class City extends Scene {
 
         const firstRoad = this.placedRoads[0];
 
-        return firstRoad ? getTileCenter(cityGridConfig, firstRoad, this.gridOrigin) : { x: 0, y: 0 };
+        return firstRoad
+            ? getTileCenter(cityGridConfig, firstRoad, this.gridOrigin)
+            : { x: 0, y: 0 };
     }
 
     private configureCameraBounds() {
         const camera = this.cameras.main;
         const gridBounds = getGridScreenBounds(cityGridConfig, this.gridOrigin);
 
-        camera.setBounds(
-            gridBounds.left,
-            gridBounds.top,
-            gridBounds.width,
-            gridBounds.height
-        );
+        camera.setBounds(gridBounds.left, gridBounds.top, gridBounds.width, gridBounds.height);
     }
 
-    private getGroundVisualBounds(): ScreenBounds {
-        const gridBounds = getGridScreenBounds(cityGridConfig, this.gridOrigin);
-        const layout = getViewportLayout(this.scale.width, this.scale.height);
-        const paddingX = layout.width / cityCameraConfig.minZoom;
-        const paddingY = layout.height / cityCameraConfig.minZoom;
-        const left = gridBounds.left - paddingX;
-        const top = gridBounds.top - paddingY;
-        const right = gridBounds.right + paddingX;
-        const bottom = gridBounds.bottom + paddingY;
+    private getVisibleGroundBounds(): ScreenBounds {
+        const camera = this.cameras.main;
+        const points = [
+            camera.getWorldPoint(0, 0),
+            camera.getWorldPoint(camera.width, 0),
+            camera.getWorldPoint(camera.width, camera.height),
+            camera.getWorldPoint(0, camera.height)
+        ];
+        const left = Math.min(...points.map((point) => point.x));
+        const right = Math.max(...points.map((point) => point.x));
+        const top = Math.min(...points.map((point) => point.y));
+        const bottom = Math.max(...points.map((point) => point.y));
 
         return {
             left,
@@ -376,10 +383,7 @@ export class City extends Scene {
         }
 
         if (!origin) {
-            if (
-                this.editMode !== 'buildingEditing' &&
-                this.editMode !== 'roadEditing'
-            ) {
+            if (this.editMode !== 'buildingEditing' && this.editMode !== 'roadEditing') {
                 this.clearSelection();
             }
 
@@ -737,28 +741,77 @@ export class City extends Scene {
         }
     }
 
-    private drawGrid() {
+    private drawGrid(shouldCheckContent = false) {
         const debugGrid = this.debugGrid;
 
         if (!debugGrid) {
             return;
         }
+        const visualBounds = this.getVisibleGroundBounds();
+        const visibleCellRange = getVisibleGridCellRange(
+            cityGridConfig,
+            this.gridOrigin,
+            visualBounds,
+            City.groundVisualLineMarginCells
+        );
+        const rangeKey = this.getDebugGridRangeKey(visibleCellRange);
+
+        if (!shouldCheckContent && rangeKey === this.debugGridRangeKey) {
+            return;
+        }
+
+        const selectedCells = this.getSelectedBuildingFootprintCells();
+        const renderKey = this.getDebugGridRenderKey(visibleCellRange, selectedCells);
+
+        if (renderKey === this.debugGridRenderKey) {
+            this.debugGridRangeKey = rangeKey;
+            return;
+        }
+
+        this.debugGridRangeKey = rangeKey;
+        this.debugGridRenderKey = renderKey;
 
         drawIsometricDebugGrid(debugGrid, {
             grid: cityGridConfig,
             origin: this.gridOrigin,
-            visualBounds: this.getGroundVisualBounds(),
+            visualBounds,
+            visibleCellRange,
             visualMarginCells: City.groundVisualLineMarginCells,
-            occupiedCells: getOccupiedCellsForBuildings(
-                this.getActivePlacedBuildings(),
-                buildingDefinitionsById
-            ),
-            selectedCells: this.getSelectedBuildingFootprintCells()
+            selectedCells
         });
     }
 
+    private getDebugGridRangeKey(visibleCellRange: GridCellRange) {
+        return [
+            visibleCellRange.minX,
+            visibleCellRange.maxX,
+            visibleCellRange.minY,
+            visibleCellRange.maxY
+        ].join(':');
+    }
+
+    private getDebugGridRenderKey(
+        visibleCellRange: GridCellRange,
+        selectedCells: readonly GridCoordinate[]
+    ) {
+        return [
+            visibleCellRange.minX,
+            visibleCellRange.maxX,
+            visibleCellRange.minY,
+            visibleCellRange.maxY,
+            this.getCellRenderKey(selectedCells)
+        ].join('|');
+    }
+
+    private getCellRenderKey(cells: readonly GridCoordinate[]) {
+        return cells
+            .map((cell) => getGridCoordinateKey(cell))
+            .sort()
+            .join(',');
+    }
+
     private refreshCityView() {
-        this.drawGrid();
+        this.drawGrid(true);
         this.renderRoads();
         this.renderBuildings();
         this.renderEditUi();
@@ -964,10 +1017,7 @@ export class City extends Scene {
         const height = City.buildPreviewHeight;
         const halfHeight = height / 2;
         const requestedCenterY =
-            iconCenterY -
-            City.editIconDisplaySize / 2 -
-            City.buildPreviewBottomGap -
-            halfHeight;
+            iconCenterY - City.editIconDisplaySize / 2 - City.buildPreviewBottomGap - halfHeight;
         const centerY = Math.max(layout.safeMargin + halfHeight, requestedCenterY);
         const card = this.add
             .rectangle(centerX, centerY, width, height, 0xffffff, 0.94)
