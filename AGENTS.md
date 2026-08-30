@@ -22,7 +22,7 @@ City Sway is a cross-platform casual city-building game built with Phaser, TypeS
 
 ## Current State
 
-Phase 9 real building content pipeline is complete. The project has a fullscreen responsive `City` scene with a navigable temporary debug isometric grid, representative data-driven residential, business, civic, and decor buildings, footprint validation, rendering, a temporary category-based build catalog, temporary icon-based building selection/edit controls, local browser save/load through project-owned persistence modules, and temporary road add/remove editing with neighbor-based road visuals. Building road-access effects, economy, Tower, and platform systems are planned decisions, not implemented systems unless the code shows otherwise.
+Phase 9 real building content pipeline is complete. The project has a fullscreen responsive `City` scene with a navigable temporary debug isometric grid, representative data-driven residential, business, civic, and decor buildings, footprint validation, rendering, a temporary category-based build catalog, temporary icon-based building selection/edit controls, local browser save/load through project-owned persistence modules, and temporary road add/remove editing with neighbor-based road visuals. The current City grid uses road-sized logical cells: roads occupy `1x1` cells and representative buildings occupy `2x2` cells. Building road-access effects, economy, Tower, and platform systems are planned decisions, not implemented systems unless the code shows otherwise.
 
 ## What To Read
 
@@ -47,7 +47,7 @@ For non-trivial changes, inspect the relevant implementation and `package.json` 
 - Persistent state must be serializable and must never store Phaser objects, DOM nodes, functions, or platform SDK objects.
 - City state uses logical grid coordinates, not screen pixels. Isometric grid conversion must have one centralized implementation.
 - The current City grid projection follows the Blender reference camera at `X=-10`, `Y=-10`, `Z=14.142`, looking at the origin: azimuth 45 degrees, elevation 45 degrees. Do not replace it with the flatter `2:1` / `128x64` projection.
-- Buildings need a footprint concept even while early gameplay displays them as one placement cell. Actual footprints may already be larger, such as `3x3`, and future buildings may be rectangular or irregular.
+- Buildings need a footprint concept. Current representative buildings use `2x2` road-sized logical cells, and future buildings may be larger, rectangular, or irregular.
 - Building orientation is gameplay data. Asset selection belongs in rendering/content resolution, not placement or economy logic.
 - City Construction and Endless Tower must reuse one shared tower gameplay engine.
 - Mobile portrait and desktop landscape must share gameplay systems; only layout, camera, and input mapping may adapt.

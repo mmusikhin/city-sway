@@ -65,11 +65,11 @@ Current implementation note: `src/features/city/buildings/buildingContent.ts` co
 - `civic_clinic_small`, loaded from `public/assets/city/buildings/civic_clinic_small.png`;
 - `decor_fountain_small`, loaded from `public/assets/city/buildings/decor_fountain_small.png`.
 
-For the current early game, these buildings use `1x1` gameplay footprints so the player sees each one as one grid cell; sprite scale, anchor, and temporary mirrored orientations are content metadata, not placement logic. The placement code still supports larger and irregular footprints for future buildings. The save loader maps old local `test_house` content IDs to `residential_house_small`.
+For the current early game, the logical grid cell is road-sized. These representative buildings use `2x2` gameplay footprints, while roads use `1x1` cells; sprite scale, anchor, and temporary mirrored orientations are content metadata, not placement logic. The placement code still supports larger and irregular footprints for future buildings. The save loader maps old local `test_house` content IDs to `residential_house_small`.
 
 ## Footprints And Orientation
 
-Every placeable building conceptually has a footprint. Early gameplay may display each building as one placement cell for simplicity, but the actual footprint may already be larger, such as `3x3`. The model must keep footprint dimensions and must not assume square buildings; future content may be rectangular or irregular. Keep footprint handling minimal until content needs more: validate occupied cells now, postpone advanced preview/editing rules until they become real requirements.
+Every placeable building conceptually has a footprint. The current road-sized grid means even simple buildings can occupy multiple placement cells, such as the current `2x2` representative buildings, and future content may be larger, rectangular, or irregular. Keep footprint handling minimal until content needs more: validate occupied cells now, postpone advanced preview/editing rules until they become real requirements.
 
 Orientation is logical game data, such as `orientation: 0` or a typed equivalent. Rendering/content resolution maps `building ID + orientation` to the correct sprite or temporary mirror rule. Placement and simulation logic must not branch on physical filenames.
 
@@ -158,7 +158,7 @@ Temporary road runtime assets:
 - `public/assets/city/roads/road_t_no_e.png`
 - `public/assets/city/roads/road_cross.png`
 
-Road runtime tiles are transparent PNGs sized to the current grid tile, `128x91` pixels. The renderer chooses the visible tile from direct road neighbors and may use horizontal/vertical flips, so road markings, shadows, and details should stay mirror-safe unless a future art pass intentionally adds more unique variants.
+Road runtime tiles are transparent PNGs rendered to the current road-sized grid tile, `64x45.5` pixels. The current source PNGs may remain `128x91` legacy building-tile renders and be scaled by Phaser until a dedicated road art pass replaces them. The renderer chooses the visible tile from direct road neighbors and may use horizontal/vertical flips, so road markings, shadows, and details should stay mirror-safe unless a future art pass intentionally adds more unique variants.
 
 ## Visual Consistency
 
@@ -185,6 +185,6 @@ Do not make the building smaller inside the same large transparent PNG just to a
 
 ## Content Growth
 
-Before producing a large building library, prove the full pipeline with representative assets: a small house, tall building, wide `1x1`, detailed building, civic building, and simple decor object.
+Before producing a large building library, prove the full pipeline with representative assets: a small house, tall building, wide footprint, detailed building, civic building, and simple decor object.
 
 Adding an ordinary building should eventually require runtime art assets, a building definition, and display/localization data when applicable. It should not require edits across City scene orchestration, generic placement, save infrastructure, platform adapters, or generic simulation.

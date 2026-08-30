@@ -37,15 +37,19 @@ export type ScreenBounds = {
 };
 
 const zeroOrigin: ScreenCoordinate = { x: 0, y: 0 };
-const cityGridColumns = 80;
-const cityGridRows = 80;
-const cityTileWidth = 128;
+const cityBaseGridColumns = 80;
+const cityBaseGridRows = 80;
+export const cityGridSubdivision = 2;
+const cityBaseTileWidth = 128;
+const cityBaseTileHeight = Math.round(cityBaseTileWidth * Math.SQRT1_2);
+const cityTileWidth = cityBaseTileWidth / cityGridSubdivision;
+const cityTileHeight = cityBaseTileHeight / cityGridSubdivision;
 
 export const cityGridConfig = {
-    columns: cityGridColumns,
-    rows: cityGridRows,
+    columns: cityBaseGridColumns * cityGridSubdivision,
+    rows: cityBaseGridRows * cityGridSubdivision,
     tileWidth: cityTileWidth,
-    tileHeight: Math.round(cityTileWidth * Math.SQRT1_2)
+    tileHeight: cityTileHeight
 } satisfies IsometricGridConfig;
 
 export const cityGridCameraReference = {

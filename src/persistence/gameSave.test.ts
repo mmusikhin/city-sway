@@ -81,6 +81,43 @@ describe('game save persistence', () => {
         });
     });
 
+    it('migrates version 2 saves to the current smaller city grid', () => {
+        expect(
+            loadGameStateFromRawSave({
+                saveVersion: 2,
+                city: {
+                    placedBuildings: [
+                        {
+                            instanceId: 'test_house_001',
+                            definitionId: 'test_house',
+                            origin: { x: 5, y: 5 },
+                            orientation: 0
+                        }
+                    ],
+                    placedRoads: [{ x: 6, y: 5 }],
+                    nextBuildingIndex: 2
+                }
+            })
+        ).toEqual({
+            status: 'loaded',
+            state: {
+                city: {
+                    placedBuildings: [
+                        {
+                            instanceId: 'test_house_001',
+                            definitionId: 'residential_house_small',
+                            origin: { x: 10, y: 10 },
+                            orientation: 0
+                        }
+                    ],
+                    placedRoads: [{ x: 12, y: 10 }],
+                    nextBuildingIndex: 2
+                }
+            },
+            migrated: true
+        });
+    });
+
     it('normalizes old temporary building content ids in current saves', () => {
         expect(
             loadGameStateFromRawSave({
@@ -193,7 +230,7 @@ describe('game save persistence', () => {
                 saveVersion: currentSaveVersion,
                 city: {
                     placedBuildings: [],
-                    placedRoads: [{ x: 99, y: 1 }],
+                    placedRoads: [{ x: 160, y: 1 }],
                     nextBuildingIndex: 1
                 }
             })

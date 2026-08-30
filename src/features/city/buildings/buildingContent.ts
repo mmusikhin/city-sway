@@ -7,10 +7,17 @@ export const buildingCategoryOrder = [
     'decor'
 ] as const satisfies readonly BuildingCategory[];
 
+const smallBuildingFootprint = [
+    { x: 0, y: 0 },
+    { x: 1, y: 0 },
+    { x: 0, y: 1 },
+    { x: 1, y: 1 }
+] as const;
+
 export const residentialHouseSmallDefinition = {
     id: 'residential_house_small',
     category: 'residential',
-    footprint: [{ x: 0, y: 0 }],
+    footprint: smallBuildingFootprint,
     asset: {
         key: 'city.buildings.residentialHouseSmall',
         path: 'assets/city/buildings/residential_house_small.png',
@@ -23,7 +30,7 @@ export const residentialHouseSmallDefinition = {
 export const businessCafeSmallDefinition = {
     id: 'business_cafe_small',
     category: 'business',
-    footprint: [{ x: 0, y: 0 }],
+    footprint: smallBuildingFootprint,
     asset: {
         key: 'city.buildings.businessCafeSmall',
         path: 'assets/city/buildings/business_cafe_small.png',
@@ -36,7 +43,7 @@ export const businessCafeSmallDefinition = {
 export const civicClinicSmallDefinition = {
     id: 'civic_clinic_small',
     category: 'civic',
-    footprint: [{ x: 0, y: 0 }],
+    footprint: smallBuildingFootprint,
     asset: {
         key: 'city.buildings.civicClinicSmall',
         path: 'assets/city/buildings/civic_clinic_small.png',
@@ -49,7 +56,7 @@ export const civicClinicSmallDefinition = {
 export const decorFountainSmallDefinition = {
     id: 'decor_fountain_small',
     category: 'decor',
-    footprint: [{ x: 0, y: 0 }],
+    footprint: smallBuildingFootprint,
     asset: {
         key: 'city.buildings.decorFountainSmall',
         path: 'assets/city/buildings/decor_fountain_small.png',
@@ -101,7 +108,7 @@ export const initialPlacedBuildings = [
     {
         instanceId: 'residential_house_small_001',
         definitionId: residentialHouseSmallDefinition.id,
-        origin: { x: 40, y: 40 },
+        origin: { x: 80, y: 80 },
         orientation: 0
     }
 ] as const satisfies readonly PlacedBuilding[];

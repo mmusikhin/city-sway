@@ -4,7 +4,7 @@ This document is the source of truth for save data, migrations, storage, monetiz
 
 ## Current Implementation
 
-The current save schema is version `2` in `src/persistence/gameSave.ts`. It stores the City state: placed building instances, placed road cells, and the next building instance index.
+The current save schema is version `3` in `src/persistence/gameSave.ts`. It stores the City state: placed building instances, placed road cells, and the next building instance index.
 
 Local browser development uses `src/persistence/browserSaveStorage.ts` and stores the serialized save in `localStorage` under `city-sway:game-save` for the current browser origin. It still reads the older `city-sway:game-save:v1` key so local Phase 7 saves can migrate. There is no Yandex, cloud, native, or backend storage integration yet.
 
@@ -39,6 +39,11 @@ read raw save
 ```
 
 Migration logic should be deterministic, testable, one-directional toward the current schema, independent from Phaser rendering, and explicit about defaults for new fields. Do not scatter old-save compatibility checks throughout normal gameplay code.
+
+Current migration notes:
+
+- Version `1` saves add an empty `placedRoads` array.
+- Version `2` saves used the older building-sized logical grid. Migration to version `3` multiplies building and road coordinates by `2` so existing layouts keep their relative positions on the current road-sized grid.
 
 Do not silently discard important player data. Do not overwrite the original persistent save before a migration has produced valid current state unless the storage technology forces a carefully handled alternative.
 

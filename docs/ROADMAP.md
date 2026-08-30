@@ -18,13 +18,13 @@ Phase 3 is complete: the City feature has logical grid configuration, centralize
 
 Phase 4 is complete: the City scene supports desktop drag pan, mouse-wheel zoom, mobile drag, pinch zoom, camera bounds, and pointer-to-grid picking through camera world coordinates.
 
-Phase 5 is complete: the City feature has the first data-driven temporary building, serializable placed building state, footprint validation, occupied-cell debug rendering, asset preload, and Phaser building rendering. The current test house is player-facing `1x1`; the placement model already supports larger and irregular future footprints.
+Phase 5 is complete: the City feature has the first data-driven temporary building, serializable placed building state, footprint validation, occupied-cell debug rendering, asset preload, and Phaser building rendering. The placement model supports multi-cell and irregular footprints.
 
 Phase 6 is complete: placed buildings can be selected, centered by camera pan, moved to valid cells, rotated through logical orientation values, and deleted through temporary icon-based controls. Edit mode uses a temporary serializable draft: confirm applies changes, cancel discards them. Final UI style is still user-directed and not implemented yet.
 
 Phase 7 is complete: the test city loads from and saves to a versioned, serializable save schema through project-owned persistence modules. The current browser implementation uses local storage for development and autosaves after confirmed building or road edits.
 
-Phase 8 is complete: it added temporary logical roads and the ability to edit them. Roads can be added and removed through temporary icon controls, rendered from neighbor-aware road tiles, kept from overlapping building footprint cells, and saved in serializable city state. Building road-access effects are a later simulation/UI task and are not implemented yet.
+Phase 8 is complete: it added temporary logical roads and the ability to edit them. Roads can be added and removed through temporary icon controls, rendered from neighbor-aware road tiles, kept from overlapping building footprint cells, and saved in serializable city state. The current grid uses road-sized cells, so roads occupy `1x1` cells while representative buildings occupy `2x2` cells. Building road-access effects are a later simulation/UI task and are not implemented yet.
 
 Phase 9 is complete: it replaced the one temporary test-house pipeline with representative residential, business, civic, and decor building definitions, runtime assets, category build icons, a temporary category-based build catalog, and a preview-card flow that creates the selected building in the existing edit mode.
 
@@ -86,7 +86,7 @@ Status: complete.
 
 Goal: prove placement and rendering with one temporary/test building.
 
-Define minimal building definitions, one test building, serializable placed building state, a footprint concept, placement validation, rendering, and logical-to-visual connection. Early gameplay may display one placement cell per building, but the model must not assume actual footprints are `1x1` or square.
+Define minimal building definitions, one test building, serializable placed building state, a footprint concept, placement validation, rendering, and logical-to-visual connection. The model must not assume actual footprints are `1x1` or square.
 
 Do not add a full building catalog yet.
 

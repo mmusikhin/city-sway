@@ -9,9 +9,10 @@ import {
 } from '../features/city/buildings/buildingPlacement';
 import type { BuildingOrientation, PlacedBuilding } from '../features/city/buildings/buildingTypes';
 import {
-    getGridCoordinateKey,
-    type GridCoordinate,
     cityGridConfig,
+    cityGridSubdivision,
+    type GridCoordinate,
+    getGridCoordinateKey,
     isGridCellInsideBounds
 } from '../features/city/grid/isometricGrid';
 import { clonePlacedRoads } from '../features/city/roads/roadEditing';
@@ -23,7 +24,7 @@ import {
     getMinimumNextBuildingIndex
 } from '../features/city/state/cityState';
 
-export const currentSaveVersion = 2;
+export const currentSaveVersion = 3;
 
 export type GameState = {
     readonly city: CityState;
@@ -129,28 +130,24 @@ const migrateGameSaveData = (rawSave: unknown): MigrationResult => {
         };
     }
 
-    if (rawSave.saveVersion === 1) {
-        return {
-            status: 'migrated',
-            saveData: {
-                ...rawSave,
-                saveVersion: currentSaveVersion,
-                city: isRecord(rawSave.city)
-                    ? {
-                          ...rawSave.city,
-                          placedRoads: []
-                      }
-                    : rawSave.city
-            },
-            migrated: true
-        };
+    let saveData: Record<string, unknown> = rawSave;
+    let migrated = false;
+
+    if (saveData.saveVersion === 1) {
+        saveData = migrateVersion1To2(saveData);
+        migrated = true;
     }
 
-    if (rawSave.saveVersion !== currentSaveVersion) {
+    if (saveData.saveVersion === 2) {
+        saveData = migrateVersion2To3(saveData);
+        migrated = true;
+    }
+
+    if (saveData.saveVersion !== currentSaveVersion) {
         return {
             status: 'invalid',
             reason:
-                typeof rawSave.saveVersion === 'number'
+                typeof saveData.saveVersion === 'number'
                     ? 'unsupported_save_version'
                     : 'invalid_shape'
         };
@@ -158,9 +155,69 @@ const migrateGameSaveData = (rawSave: unknown): MigrationResult => {
 
     return {
         status: 'migrated',
-        saveData: rawSave,
-        migrated: false
+        saveData,
+        migrated
     };
+};
+
+const migrateVersion1To2 = (saveData: Record<string, unknown>): Record<string, unknown> => ({
+    ...saveData,
+    saveVersion: 2,
+    city: isRecord(saveData.city)
+        ? {
+              ...saveData.city,
+              placedRoads: []
+          }
+        : saveData.city
+});
+
+const migrateVersion2To3 = (saveData: Record<string, unknown>): Record<string, unknown> => ({
+    ...saveData,
+    saveVersion: currentSaveVersion,
+    city: migrateLegacyCityGridCoordinates(saveData.city)
+});
+
+const migrateLegacyCityGridCoordinates = (value: unknown): unknown => {
+    if (!isRecord(value)) {
+        return value;
+    }
+
+    return {
+        ...value,
+        placedBuildings: Array.isArray(value.placedBuildings)
+            ? value.placedBuildings.map(migrateLegacyPlacedBuildingGridCoordinates)
+            : value.placedBuildings,
+        placedRoads: Array.isArray(value.placedRoads)
+            ? value.placedRoads.map(migrateLegacyGridCoordinate)
+            : value.placedRoads
+    };
+};
+
+const migrateLegacyPlacedBuildingGridCoordinates = (value: unknown): unknown => {
+    if (!isRecord(value) || !isRecord(value.origin)) {
+        return value;
+    }
+
+    return {
+        ...value,
+        origin: migrateLegacyGridCoordinate(value.origin)
+    };
+};
+
+const migrateLegacyGridCoordinate = (value: unknown): unknown => {
+    if (!isRecord(value)) {
+        return value;
+    }
+
+    const { x, y } = value;
+
+    return typeof x === 'number' && typeof y === 'number'
+        ? {
+              ...value,
+              x: x * cityGridSubdivision,
+              y: y * cityGridSubdivision
+          }
+        : value;
 };
 
 const parseCurrentGameSaveData = (value: unknown): GameSaveData | undefined => {

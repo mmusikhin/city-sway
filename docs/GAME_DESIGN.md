@@ -37,7 +37,7 @@ City mode is the main destination when the player opens the game. The player own
 - earn currency;
 - unlock or acquire visual content.
 
-The city is built on a logical grid and should be expandable in multiple directions. Early gameplay may display each building as one placement cell for simplicity, but the actual footprint may already be larger, such as `3x3`. The data and placement architecture must preserve footprint dimensions and must not assume that all buildings are square; future buildings may be rectangular or irregular.
+The city is built on a logical grid and should be expandable in multiple directions. The current grid cell is sized for roads: roads occupy `1x1` cells, while current representative buildings occupy `2x2` cells. The data and placement architecture must preserve footprint dimensions and must not assume that all buildings are square; future buildings may be larger, rectangular, or irregular.
 
 Roads are part of city construction and should affect access rules when implemented. A normal building should contribute no income, population, capacity, or other city-stat benefit unless at least one of its footprint cells is edge-adjacent to a road. The game should show a clear need-road icon near disconnected buildings so the player knows to build a road next to the building or move the building closer to an existing road. Road logic must remain separate from building definitions and economy formulas.
 

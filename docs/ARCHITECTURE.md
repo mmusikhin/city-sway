@@ -138,7 +138,7 @@ screen coordinate -> grid coordinate
 
 Do not duplicate isometric formulas inside placement, roads, selection, rendering, input, or camera code. Tile dimensions and grid values belong in configuration, not repeated magic numbers.
 
-The current source of truth is `src/features/city/grid/isometricGrid.ts`. It follows the Blender reference camera at `X=-10`, `Y=-10`, `Z=14.142`, looking at the origin: azimuth 45 degrees and elevation 45 degrees. With `tileWidth = 128`, the current debug tile height is `91` pixels, approximately `tileWidth * sqrt(1/2)`. This is intentionally steeper than the flatter `128x64` 2:1 projection.
+The current source of truth is `src/features/city/grid/isometricGrid.ts`. It follows the Blender reference camera at `X=-10`, `Y=-10`, `Z=14.142`, looking at the origin: azimuth 45 degrees and elevation 45 degrees. The current logical cell is road-sized: `tileWidth = 64` and `tileHeight = 45.5`. Two cells in each direction match the older building-scale tile area of `128x91` pixels. This is intentionally steeper than the flatter `128x64` 2:1 projection.
 
 `gridToScreen` returns the top point of a tile diamond; use `getTileCenter` or `getTileCorners` when a caller needs a center point or drawing polygon.
 
@@ -150,14 +150,14 @@ Building content rules live in `docs/CONTENT_ASSETS.md`. Architecture must prese
 
 - a building definition is static content;
 - a placed building instance is player state;
-- every placeable building has a footprint concept, even while early gameplay displays buildings as one placement cell;
+- every placeable building has a footprint concept, and current gameplay already uses road-sized cells so buildings may span multiple placement cells;
 - placement logic must not assume that actual footprints are `1x1` or square;
 - logical orientation is separate from asset filenames;
 - normal buildings should be data, not one TypeScript class per building.
 
 The current implementation keeps these boundaries in `src/features/city/buildings/`. Placement validation and edit operations are pure gameplay logic and use logical grid cells only. Selection and edit-mode UI are temporary scene/input state. Edit icons are fixed screen HUD controls, not world objects. Editing uses a temporary placed-building draft: confirm commits serializable data, cancel discards it. Phaser rendering reconstructs sprites from placed state and definitions. Building sprites anchor to the bottom center of their logical footprint, while per-asset `scale` and sprite origin stay in content metadata.
 
-Roads belong to the City feature but remain separate from building definitions and economy formulas. Current roads are one logical grid cell each, edited through a temporary draft, rendered below buildings, and resolved from direct north/east/south/west road neighbors. Roads and buildings should not occupy the same logical cell. Do not implement complex traffic simulation unless the game design explicitly needs it.
+Roads belong to the City feature but remain separate from building definitions and economy formulas. Current roads are one logical grid cell each, edited through a temporary draft, rendered below buildings, and resolved from direct north/east/south/west road neighbors. Current representative buildings occupy `2x2` logical cells, so a road is half a building footprint width. Roads and buildings should not occupy the same logical cell. Do not implement complex traffic simulation unless the game design explicitly needs it.
 
 Future road-access logic should be a small deterministic City domain helper: given placed buildings, building definitions, and placed roads, it determines whether each building has edge-adjacent road access. City simulation should consume that derived accessibility state so disconnected normal buildings contribute no income, population, capacity, or other city-stat benefit. UI can render a derived need-road warning icon near inaccessible buildings, but persistent state should remain only buildings and roads.
 

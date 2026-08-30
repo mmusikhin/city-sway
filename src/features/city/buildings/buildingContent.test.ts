@@ -21,6 +21,14 @@ describe('building content', () => {
         expect(buildingDefinitions.map((definition) => definition.category)).toEqual(
             buildingCategoryOrder
         );
+        expect(buildingDefinitions.map((definition) => definition.footprint)).toEqual(
+            buildingDefinitions.map(() => [
+                { x: 0, y: 0 },
+                { x: 1, y: 0 },
+                { x: 0, y: 1 },
+                { x: 1, y: 1 }
+            ])
+        );
     });
 
     it('resolves the default build option for every category', () => {
