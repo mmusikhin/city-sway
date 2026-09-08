@@ -1,108 +1,28 @@
 # City Sway - Game Design
 
-This document is the source of truth for what City Sway is as a game. It describes intended product behavior, not necessarily what is already implemented.
+Intended product behavior. Implementation status: [ROADMAP](ROADMAP.md).
 
-## Concept
+## Game loop
 
-City Sway is a casual city-building game inspired partly by the classic Nokia game City Bloxx. It combines:
+City Sway combines a persistent isometric city with timing-based tower stacking, inspired by City Bloxx. Priorities: short sessions, simple controls, clear feedback, customization, fast loading, and mobile performance.
 
-- a persistent isometric city that the player expands over time;
-- a timing-based tower-stacking game used both as a construction activity and as its own Endless Tower mode.
+- **City** is the starting mode: expand in multiple directions, place/move/rotate/delete buildings, grow population and income, raise city level, and unlock buildings.
+- **City Construction** uses crane-dropped tower sections to construct economic buildings; accuracy determines quality.
+- **Endless Tower** stacks until failure, with score, combos, currency, records, and optional rewarded revives. Any revive limit remains undecided.
+- **Quests** award currency for building specific content or categories, reaching population/city levels, and tower milestones.
 
-The game should be easy to understand, satisfying in short mobile sessions, and still comfortable on desktop. It should prioritize simple controls, clear feedback, a city worth returning to, visual customization, fast loading, and good mobile performance.
+The City growth loop, category effects, level unlocks, and construction quality are specified in [ECONOMY](ECONOMY.md).
 
-## Platforms And Orientation
+## Platforms and presentation
 
-Initial target direction:
+Targets: browser development, Yandex Games, suitable VK platforms, then Android packaging for RuStore and Huawei AppGallery. Google Play is outside initial scope.
 
-- regular browser builds for development and testing;
-- Yandex Games;
-- VK gaming platforms where appropriate;
-- RuStore;
-- Huawei AppGallery.
+Mobile primarily uses portrait; desktop uses landscape. The city uses Blender-rendered transparent sprites in a 2D/2.5D view; asset conventions are in [CONTENT_ASSETS](CONTENT_ASSETS.md).
 
-Google Play is not an initial target.
+## Monetization and scope
 
-Mobile is primarily portrait. Desktop is primarily landscape. These layouts must use the same gameplay systems; only presentation, camera, input mapping, and information density should adapt.
+Coins are earnable through city income, quests, Endless Tower, and optional rewarded ads. Paid content focuses on cosmetic styles, skins, and themes; cosmetics do not change gameplay effectiveness.
 
-## Main Mode: City
+Advertising is voluntary: currency rewards and revives. Forced interstitials require a new explicit product decision.
 
-City mode is the main destination when the player opens the game. The player owns a persistent isometric city and works to:
-
-- expand the city;
-- place useful and attractive buildings;
-- grow population;
-- increase income;
-- complete quests;
-- earn currency;
-- unlock or acquire visual content.
-
-The city is built on a logical grid and should be expandable in multiple directions. The current grid cell is sized for roads: roads occupy `1x1` cells, while current representative buildings occupy `2x2` cells. The data and placement architecture must preserve footprint dimensions and must not assume that all buildings are square; future buildings may be larger, rectangular, or irregular.
-
-Roads are part of city construction and should affect access rules when implemented. A normal building should contribute no income, population, capacity, or other city-stat benefit unless at least one of its footprint cells is edge-adjacent to a road. The game should show a clear need-road icon near disconnected buildings so the player knows to build a road next to the building or move the building closer to an existing road. Road logic must remain separate from building definitions and economy formulas.
-
-The player should eventually be able to place, move, rotate, and delete buildings. Rotation may switch between available rendered orientations rather than rotate a sprite in realtime.
-
-## Building Categories And Economy Loop
-
-Use these building categories consistently:
-
-- `residential`: increases potential population;
-- `civic`: increases supported population capacity;
-- `business`: generates income based on available population/business utilization;
-- `decor`: provides visual customization and is not required for the basic growth loop.
-
-Core relationship:
-
-```text
-residential buildings -> potential population
-civic buildings -> supported population capacity
-actual population -> business demand / utilization
-business buildings -> income
-```
-
-Successful city growth requires balancing residential, civic, and business construction, with road access deciding whether normal placed buildings are active. Exact formulas and starting balance values belong in `docs/ECONOMY.md`, balance/content data, and deterministic simulation systems, not in this document.
-
-## Tower Gameplay
-
-Constructing an appropriate City building can launch tower-stacking gameplay. The player drops a required number of floors from a moving crane; placement accuracy affects the resulting building quality.
-
-Endless Tower is a separate mode that uses the same tower gameplay foundation. The player stacks floors as long as possible, builds combo through accurate placement, earns score/currency, and may later use optional rewarded-ad revives.
-
-City Construction and Endless Tower must not duplicate tower mechanics. They configure or orchestrate the same shared engine with different goals, completion rules, rewards, and failure handling.
-
-## Quests And Currency
-
-Quests provide extra objectives and currency rewards. Normal quest definitions should be data-driven and use reusable objective logic, for example:
-
-- construct a specific building;
-- build a number of buildings in a category;
-- reach a population target;
-- reach a tower score or other city milestone.
-
-Currency is earnable through city income, quests, Endless Tower performance, and optional rewarded advertising. Tunable reward and economy values must live in balance/content data.
-
-## Monetization
-
-Monetization is primarily cosmetic rather than pay-to-win. Paid content should focus on presentation, such as building styles, skins, city themes, or other visual customization.
-
-Advertising is voluntary. Planned uses include optional rewarded currency and rewarded revives, potentially with a limited number of revives. Forced interstitial advertising is outside the initial design and requires an explicit future product decision.
-
-## Visual Direction
-
-The city uses a 2D/2.5D isometric-style view. Buildings are modeled in Blender and rendered as transparent runtime sprites for Phaser. Realtime 3D is not part of the initial product direction.
-
-Visual assets should share consistent camera/projection, scale, lighting, orientation, and ground-anchor conventions. See `docs/CONTENT_ASSETS.md` for the asset pipeline rules.
-
-## Initial Non-Goals
-
-Do not add these unless a later explicit product decision changes the direction:
-
-- multiplayer;
-- realtime 3D;
-- server-authoritative simulation;
-- complex citizen AI;
-- individual pedestrian simulation;
-- complex traffic simulation;
-- a backend before it is needed;
-- another application/UI framework.
+Initial non-goals: multiplayer, realtime 3D, server-authoritative simulation, citizen/pedestrian AI, complex traffic, and a backend before needed.
