@@ -4,19 +4,18 @@ Development order, not release dates. Work on the requested task; documentation 
 
 ## Current state
 
-**Phases 0-10 complete; next: Phase 11, City UI.**
+**Phases 0-11 complete; next: Phase 12, Shared Tower.**
 
 Implemented: Phaser/TypeScript/Vite tooling; Boot -> Preloader -> responsive City; logical isometric debug grid; desktop/touch pan and zoom; four representative building categories and temporary catalog; footprint validation, selection/move/rotate/delete with confirm/cancel drafts; local versioned saves; road editing, neighbor visuals, and occupancy checks.
 
-City simulation now includes road-access effects, quality-adjusted population/capacity, population record and level unlock rules, utilization, online/offline income, cashboxes, collection, placement costs and derived statistics per [ECONOMY](ECONOMY.md). Saves include economy with legacy migrations. Current content remains the four representative buildings.
+City simulation includes road-access effects, quality-adjusted population/capacity, population record and level unlock rules, utilization, online/offline income, cashboxes, collection, placement costs and derived statistics per [ECONOMY](ECONOMY.md). Saves include economy with legacy migrations. The catalog contains twelve economic buildings across four generations and one decor, using supplied placeholder art.
 
-Economy UI and road warnings, Tower, quests, shop, and platform SDKs are not implemented. City UI is temporary.
+City UI includes a responsive economy HUD, catalog prices/locks/shortages, selected-building data and quality stars, statistics, level notices, world road warnings, cashbox fill and single/all collection, using supplied icons and font. Tower, quests, shop, and platform SDKs are not implemented.
 
 ## Remaining phases
 
 | Phase | Deliverable |
 | --- | --- |
-| 11 - City UI | Currency, population/capacity, level/income, build controls, selected-building data, statistics, unlock/shortage feedback, world-space need-road icons. Use user-provided style/fonts/assets. |
 | 12 - Shared Tower | Crane, drops, landing/stacking, accuracy, failure, camera, combo/scoring foundations. |
 | 13 - City Construction | Finite Tower requirements, quality/failure result, return to City and apply result. |
 | 14 - Endless Tower | Endless play, score/combo, game over, currency rewards, saved records, optional revive flow. |

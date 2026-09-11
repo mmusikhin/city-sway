@@ -16,6 +16,7 @@ const smallBuildingFootprint = [
 
 export const residentialHouseSmallDefinition = {
     id: 'residential_house_small',
+    name: 'Жилой дом',
     economy: { level: 1, cost: 100, population: 40 },
     category: 'residential',
     footprint: smallBuildingFootprint,
@@ -30,6 +31,7 @@ export const residentialHouseSmallDefinition = {
 
 export const businessCafeSmallDefinition = {
     id: 'business_cafe_small',
+    name: 'Кафе',
     economy: { level: 1, cost: 200, workers: 40, incomePerMinute: 10, collectDelayMinutes: 1 },
     category: 'business',
     footprint: smallBuildingFootprint,
@@ -44,6 +46,7 @@ export const businessCafeSmallDefinition = {
 
 export const civicClinicSmallDefinition = {
     id: 'civic_clinic_small',
+    name: 'Поликлиника',
     economy: { level: 1, cost: 120, capacity: 80 },
     category: 'civic',
     footprint: smallBuildingFootprint,
@@ -58,6 +61,7 @@ export const civicClinicSmallDefinition = {
 
 export const decorFountainSmallDefinition = {
     id: 'decor_fountain_small',
+    name: 'Фонтан',
     category: 'decor',
     footprint: smallBuildingFootprint,
     asset: {
@@ -69,12 +73,78 @@ export const decorFountainSmallDefinition = {
     }
 } satisfies BuildingDefinition;
 
-export const buildingDefinitions = [
+// The supplied generation placeholders retain their category's footprint and projection.
+const economicBuilding = (
+    base: BuildingDefinition,
+    id: string,
+    name: string,
+    economy: NonNullable<BuildingDefinition['economy']>
+): BuildingDefinition => ({
+    ...base,
+    id,
+    name,
+    economy,
+    asset: { ...base.asset, key: `city.buildings.${id}`, path: `assets/city/buildings/${id}.png` }
+});
+
+export const buildingDefinitions: readonly BuildingDefinition[] = [
     residentialHouseSmallDefinition,
     businessCafeSmallDefinition,
     civicClinicSmallDefinition,
-    decorFountainSmallDefinition
-] as const satisfies readonly BuildingDefinition[];
+    decorFountainSmallDefinition,
+    economicBuilding(
+        residentialHouseSmallDefinition,
+        'residential_apartments',
+        'Многоквартирный дом',
+        { level: 2, cost: 250, population: 100 }
+    ),
+    economicBuilding(residentialHouseSmallDefinition, 'residential_complex', 'Жилой комплекс', {
+        level: 3,
+        cost: 625,
+        population: 250
+    }),
+    economicBuilding(residentialHouseSmallDefinition, 'residential_tower', 'Жилая башня', {
+        level: 4,
+        cost: 1500,
+        population: 600
+    }),
+    economicBuilding(businessCafeSmallDefinition, 'business_shop', 'Магазин', {
+        level: 2,
+        cost: 500,
+        workers: 100,
+        incomePerMinute: 25,
+        collectDelayMinutes: 2
+    }),
+    economicBuilding(businessCafeSmallDefinition, 'business_office_center', 'Офисный центр', {
+        level: 3,
+        cost: 1250,
+        workers: 250,
+        incomePerMinute: 62.5,
+        collectDelayMinutes: 3
+    }),
+    economicBuilding(businessCafeSmallDefinition, 'business_center', 'Бизнес-центр', {
+        level: 4,
+        cost: 3000,
+        workers: 600,
+        incomePerMinute: 150,
+        collectDelayMinutes: 4
+    }),
+    economicBuilding(civicClinicSmallDefinition, 'civic_school', 'Школа', {
+        level: 2,
+        cost: 300,
+        capacity: 200
+    }),
+    economicBuilding(civicClinicSmallDefinition, 'civic_hospital', 'Больница', {
+        level: 3,
+        cost: 750,
+        capacity: 500
+    }),
+    economicBuilding(civicClinicSmallDefinition, 'civic_city_center', 'Городской центр', {
+        level: 4,
+        cost: 1800,
+        capacity: 1200
+    })
+];
 
 export const buildingDefinitionsById = new Map<string, BuildingDefinition>(
     buildingDefinitions.map((definition) => [definition.id, definition])

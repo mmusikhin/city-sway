@@ -8,19 +8,18 @@ import {
 } from './buildingContent';
 
 describe('building content', () => {
-    it('defines one representative building for each Phase 9 category', () => {
+    it('defines four economic generations per category and one decor, preserving defaults', () => {
         const definitionIds = buildingDefinitions.map((definition) => definition.id);
 
-        expect(definitionIds).toEqual([
-            'residential_house_small',
-            'business_cafe_small',
-            'civic_clinic_small',
-            'decor_fountain_small'
-        ]);
         expect(new Set(definitionIds).size).toBe(definitionIds.length);
-        expect(buildingDefinitions.map((definition) => definition.category)).toEqual(
-            buildingCategoryOrder
-        );
+        for (const category of buildingCategoryOrder) {
+            const definitions = buildingDefinitions.filter(
+                (definition) => definition.category === category
+            );
+            expect(definitions.map((definition) => definition.economy?.level ?? 1)).toEqual(
+                category === 'decor' ? [1] : [1, 2, 3, 4]
+            );
+        }
         expect(buildingDefinitions.map((definition) => definition.footprint)).toEqual(
             buildingDefinitions.map(() => [
                 { x: 0, y: 0 },

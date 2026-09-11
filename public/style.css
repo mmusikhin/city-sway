@@ -11,7 +11,6 @@ body {
 
 body {
     overscroll-behavior: none;
-    touch-action: none;
     user-select: none;
 }
 
@@ -31,4 +30,417 @@ body {
 
 canvas {
     display: block;
+    touch-action: none;
+}
+
+@font-face {
+    font-family: CityUI;
+    src: url("assets/fonts/ui-regular.woff2") format("woff2");
+    font-display: swap;
+}
+
+.city-ui {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: hidden;
+    pointer-events: none;
+    color: #23342f;
+    font:
+        15px / 1.35 CityUI,
+        sans-serif;
+}
+.city-ui [hidden] {
+    display: none;
+}
+.city-ui * {
+    box-sizing: border-box;
+}
+.city-ui button {
+    min-height: 48px;
+    border: 1px solid #d1dbd0;
+    border-radius: 12px;
+    padding: 8px 14px;
+    background: #edf3e7;
+    color: #23342f;
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.city-ui button:hover:not(:disabled) {
+    background: #dceacb;
+}
+.city-ui button:focus-visible {
+    outline: 3px solid #4d7966;
+    outline-offset: 2px;
+}
+.city-ui button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+.city-panel,
+.city-notice {
+    background: #fffef5f5;
+    border: 1px solid #fff;
+    border-radius: 18px;
+    box-shadow: 0 4px 18px #102a3130;
+}
+.city-hud {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+}
+.city-level {
+    position: relative;
+    width: 52px;
+    height: 52px;
+}
+.city-level img {
+    width: 52px;
+    height: 52px;
+}
+.city-level b {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 22px;
+    font-weight: 400;
+    text-shadow: 0 1px 3px #183e2d;
+}
+.city-coins {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 5px 12px 5px 6px;
+    border: 1px solid #fff;
+    border-radius: 22px;
+    background: #fffef5e8;
+    box-shadow: 0 3px 12px #102a3130;
+}
+.city-coins img {
+    width: 34px;
+    height: 34px;
+}
+.city-coins b {
+    font-size: 19px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+.city-population {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: clamp(130px, 30vw, 220px);
+}
+.city-population > img {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+}
+.city-population > span {
+    display: block;
+    min-width: 0;
+    flex: 1;
+}
+.city-population b {
+    display: block;
+    margin: 0 0 3px 2px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px #183e2d;
+}
+.city-population progress {
+    display: block;
+    width: 100%;
+    height: 12px;
+    border: 1px solid #fff;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #234a3c;
+}
+.city-population progress::-webkit-progress-bar { background: #234a3c; }
+.city-population progress::-webkit-progress-value { background: #8ee064; }
+.city-population progress::-moz-progress-bar { background: #8ee064; }
+.city-hud-actions {
+    position: absolute;
+    top: 60px;
+    right: 0;
+    display: flex;
+    gap: 6px;
+    pointer-events: auto;
+}
+.city-hud-actions button {
+    width: 48px;
+    padding: 6px;
+}
+.city-hud-actions img {
+    width: 32px;
+    height: 32px;
+}
+.city-panel {
+    position: absolute;
+    bottom: max(112px, calc(env(safe-area-inset-bottom) + 96px));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    width: min(560px, calc(100% - 24px));
+    max-height: calc(100% - 260px);
+    margin: auto;
+    padding: 14px 18px;
+    overflow-y: auto;
+    pointer-events: auto;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+}
+.city-panel-catalog {
+    width: min(860px, calc(100% - 24px));
+}
+.city-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+.city-panel h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 400;
+}
+.city-panel-heading button {
+    width: 48px;
+    font-size: 26px;
+    padding: 0;
+    background: transparent;
+}
+.city-panel p {
+    margin: 6px 0;
+}
+.city-catalog {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 2px 2px 10px;
+    touch-action: pan-x pan-y;
+    scroll-snap-type: x proximity;
+}
+.city-building-card {
+    flex: 1 0 170px;
+    max-width: 230px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+    padding: 10px;
+    border: 1px solid #dae2d7;
+    border-radius: 12px;
+    scroll-snap-align: start;
+    background: #fff;
+}
+.city-building-preview {
+    width: 100%;
+    height: 88px;
+    object-fit: contain;
+}
+.city-building-card h3 {
+    font-size: 15px;
+    min-height: 40px;
+    margin: 6px 0 0;
+    font-weight: 400;
+}
+.city-building-card p {
+    font-size: 12px;
+    min-height: 34px;
+}
+.city-building-card small {
+    min-height: 34px;
+    font-size: 11px;
+    margin-top: 6px;
+}
+.city-price {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0;
+}
+.city-price img,
+.city-building-card button img {
+    width: 22px;
+    height: 22px;
+    vertical-align: middle;
+}
+.city-warning {
+    color: #995021;
+}
+.city-statistics {
+    margin: 8px 0;
+}
+.city-statistics div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 0;
+    border-bottom: 1px solid #e1e6dc;
+}
+.city-statistics dd {
+    margin: 0;
+}
+.city-selected {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    font-size: 13px;
+}
+.city-selected-preview {
+    width: 96px;
+    height: 110px;
+    object-fit: contain;
+}
+.city-stars {
+    display: flex;
+    gap: 4px;
+}
+.city-stars img {
+    width: 26px;
+    height: 26px;
+}
+.city-notice {
+    position: absolute;
+    left: 50%;
+    top: 108px;
+    transform: translateX(-50%);
+    padding: 12px 18px;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    text-align: center;
+}
+.city-world-marker {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding-bottom: 10px;
+}
+.city-world-marker img {
+    width: 38px;
+    height: 38px;
+    display: block;
+}
+.city-world-marker button {
+    pointer-events: auto;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    padding: 6px;
+    background: #fffef5;
+}
+.city-road-warning {
+    background: #fffef5e8;
+    border-radius: 50%;
+    padding: 5px;
+}
+.city-world-marker progress {
+    position: absolute;
+    width: 52px;
+    height: 7px;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    border: 1px solid #fff;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #34483d;
+}
+.city-world-marker progress::-webkit-progress-bar {
+    background: #34483d;
+}
+.city-world-marker progress::-webkit-progress-value {
+    background: #e4bf31;
+}
+.city-world-marker progress::-moz-progress-bar {
+    background: #e4bf31;
+}
+@media (max-width: 650px) {
+    .city-hud {
+        gap: 7px;
+    }
+    .city-level,
+    .city-level img {
+        width: 42px;
+        height: 42px;
+    }
+    .city-level b {
+        font-size: 18px;
+    }
+    .city-coins {
+        min-height: 38px;
+        padding: 4px 9px 4px 5px;
+    }
+    .city-coins img {
+        width: 29px;
+        height: 29px;
+    }
+    .city-coins b {
+        font-size: 16px;
+    }
+    .city-population {
+        width: min(40vw, 165px);
+    }
+    .city-population > img {
+        width: 31px;
+        height: 31px;
+    }
+    .city-population b { font-size: 12px; }
+    .city-population progress { height: 10px; }
+    .city-hud-actions {
+        top: 52px;
+        right: 0;
+    }
+    .city-hud-actions button {
+        width: 44px;
+        min-height: 44px;
+        padding: 5px;
+    }
+    .city-hud-actions img {
+        width: 30px;
+        height: 30px;
+    }
+    .city-notice {
+        top: 130px;
+        font-size: 13px;
+    }
+    .city-panel {
+        padding: 10px 12px;
+    }
+    .city-selected-preview {
+        width: 70px;
+        height: 92px;
+    }
+}
+@media (max-height: 550px) and (min-width: 651px) {
+    .city-panel {
+        left: auto;
+        width: 340px;
+        top: 90px;
+        bottom: 104px;
+        max-height: none;
+        margin: 0;
+    }
+    .city-notice {
+        top: 88px;
+        left: 16px;
+        transform: none;
+        max-width: calc(100% - 380px);
+    }
 }

@@ -1,6 +1,6 @@
 # City Sway - Economy
 
-City simulation rules and starting balance, implemented as deterministic domain logic. The current representative buildings use the level-1 values below; higher-generation content remains planned. Content fields/IDs: [CONTENT_ASSETS](CONTENT_ASSETS.md); saved state: [PERSISTENCE_PLATFORM](PERSISTENCE_PLATFORM.md).
+City simulation rules and starting balance, implemented as deterministic domain logic. All four economic generations use the values below. Content fields/IDs: [CONTENT_ASSETS](CONTENT_ASSETS.md); saved state: [PERSISTENCE_PLATFORM](PERSISTENCE_PLATFORM.md).
 
 ## Currency and progression
 
@@ -19,7 +19,7 @@ City level uses maximum-ever population and never decreases. Each of the four le
 
 ## Building catalog
 
-Twelve planned economic buildings. Names are working English labels; use existing stable IDs where applicable and assign IDs to new content when added. Values below are base values before quality/access/utilization.
+Twelve economic buildings. Names below are working English labels; the current UI uses Russian display names. Values below are base values before quality/access/utilization.
 
 Residential adds potential population; civic adds capacity; business uses residents as workers and earns coins. Decor has no effect on the basic economy.
 
@@ -88,4 +88,4 @@ All active businesses share utilization. Handle zero worker demand without divis
 
 Simulation settles elapsed income before a confirmed layout/quality change, then derives the new rates. A reduced cap or lost road access never removes earned coins: production pauses while stored coins exceed the new cap. Stored coins remain collectible after the delay even while disconnected. The delay uses wall-clock time from business creation or the last collection, including time offline or disconnected. Backward clock changes never rewind accrual or collection timestamps.
 
-New and migrated cities start their economy clock on first simulation, without retroactive income. Currency, statistics, cashbox availability and single/all collection are available to the upcoming City UI; icons and indicators belong to phase 11.
+New and migrated cities start their economy clock on first simulation, without retroactive income. City UI displays currency, statistics, cashbox availability and single/all collection. Locked catalog entries show the required level/population record; unaffordable entries show the missing coins. Level increases produce an unlock notice. Selected buildings show quality stars and road-access effects.

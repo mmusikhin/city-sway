@@ -19,6 +19,7 @@ export type BuildingAssetReference = {
 
 export type BuildingDefinition = {
     readonly id: string;
+    readonly name?: string;
     readonly category: BuildingCategory;
     readonly footprint: readonly GridCoordinate[];
     readonly asset: BuildingAssetReference;

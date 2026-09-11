@@ -31,15 +31,19 @@ Casual city builder using Phaser + TypeScript + Vite. Keep code understandable f
 
 ## Minimum sufficient verification
 
-Review the diff for correctness and unrelated edits. Select checks by what changed:
+The user prioritizes low token usage and performs manual gameplay/visual checks. Default to the smallest essential verification, not comprehensive QA. Review the relevant diff for correctness and unrelated edits, then select only the checks below:
 
 | Change | Default check |
 | --- | --- |
 | Documentation/comments only | Diff, factual consistency, and affected links; no code tests/build. |
 | Simple content, assets, or styling | Diff and relevant references; check types only if affected. |
-| TypeScript behavior or interfaces | `npm run typecheck`; run related tests when behavior changes. |
-| Pure gameplay rules or save schema/migrations | Focused tests for changed behavior, important edge cases, and compatibility. |
+| TypeScript behavior or interfaces | One `npm run typecheck` after implementation; behavior changes alone do not require a test run. |
+| Critical economy transactions, save schema/migrations, or a reproduced logic bug | Only the specific tests needed for the changed invariant or regression, preferably in one targeted invocation. |
 
-Run selected tests with `npm run test -- <test-file>`; run Biome on touched supported files with `npx --no-install biome check <files>` when needed. Add tests for meaningful behavior, not trivial constants, wrappers, or implementation details. Preserve useful existing coverage.
+When tests are essential, select individual cases with `npm run test -- <test-file> -t "<case filter>"`; run the whole file only when its cases are relevant. Do not run neighboring suites merely because their modules are used. Add only a few tests for critical invariants or actual regressions, not routine UI, content, constants, wrappers, or speculative edge cases. Preserve existing tests without automatically running them.
 
-Do not run `npm run check`, the full suite, production builds, browser automation, or screenshots routinely. Use them when requested or when concrete integration/visual risk or a targeted failure requires them. After relevant checks pass, stop testing unless new changes or evidence justify more. Never report an unperformed check as passed.
+Run Biome on touched supported files only when formatting/linting needs it; do not make it an automatic extra pass. Do not repeat successful checks after documentation, formatting, or text-only edits. If a check fails, fix it and rerun only that check; do not expand verification into other suites.
+
+Run `npm run check`, the full suite, production builds, browser automation, screenshots, viewport matrices, and custom verification scripts only when explicitly requested by the user. Visual/integration risk alone is not authorization. Do not launch browsers, create test profiles, or start extra servers just for verification by default. Hand off any necessary manual checks to the user in a brief note.
+
+Keep tool output short: report pass/fail and actionable failures, not full logs or repeated snapshots. Once the essential checks pass, stop testing. Never report an unperformed check as passed.

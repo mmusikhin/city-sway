@@ -65,6 +65,11 @@ import {
     createInitialCityState
 } from '../../features/city/state/cityState';
 import {
+    CityEconomyUi,
+    formatCityNumber,
+    getBuildingPurchaseMessage
+} from '../../features/city/ui/cityEconomyUi';
+import {
     type CityEditUiAction,
     cityBuildingCategoryByAction,
     cityEditUiIconDefinitionByAction
@@ -96,10 +101,6 @@ export class City extends Scene {
     private static readonly editIconSpacing = 68;
     private static readonly editIconBottomInset = 24;
     private static readonly editUiDepth = 10_000;
-    private static readonly buildPreviewBottomGap = 18;
-    private static readonly buildPreviewHeight = 116;
-    private static readonly buildPreviewImageMaxSize = 88;
-    private static readonly buildPreviewWidth = 144;
     private static readonly maximumPlacementClickDistance = 8;
     private static readonly groundVisualLineMarginCells = 4;
 
@@ -115,7 +116,8 @@ export class City extends Scene {
     private editUiButtons: CityEditUiButton[] = [];
     private editUiCamera?: Cameras.Scene2D.Camera;
     private editUiHighlights: GameObjects.Graphics[] = [];
-    private editUiPreviewObjects: GameObjects.GameObject[] = [];
+    private economyUi?: CityEconomyUi;
+    private lastUiUpdateAt = 0;
     private hasCenteredCamera = false;
     private ignoreNextWorldPointerUp = false;
     private isEditUiPointerActive = false;
@@ -142,6 +144,15 @@ export class City extends Scene {
 
     create() {
         this.cameras.main.setBackgroundColor(debugGridGroundColor);
+        this.economyUi = new CityEconomyUi({
+            build: (id) => this.buildSelectedBuildingAtViewportCenter(id),
+            collect: (id) => this.collectIncome(id),
+            close: () => {
+                if (this.editMode === 'buildingEditing') this.cancelBuildingEditMode();
+                else if (this.editMode === 'roadEditing') this.cancelRoadEditMode();
+                else this.clearSelection();
+            }
+        });
         this.loadPersistedGameState();
         this.applyCityState(advanceCityEconomy(this.getCurrentCityState(), Date.now()));
         this.saveCurrentGameState();
@@ -174,6 +185,8 @@ export class City extends Scene {
             this.input.keyboard?.off('keydown', this.handleKeyDown, this);
             this.cameraInput?.destroy();
             this.destroyEditUi();
+            this.economyUi?.destroy();
+            this.economyUi = undefined;
         });
 
         this.layoutScene();
@@ -183,6 +196,21 @@ export class City extends Scene {
         this.drawGrid();
         const now = Date.now();
         if (now - this.lastEconomySaveAt >= 15_000) this.saveCurrentGameState();
+        if (now - this.lastUiUpdateAt >= 250) this.updateEconomyUi();
+        this.economyUi?.positionMarkers(this.buildingSprites, this.cameras.main);
+    }
+
+    private updateEconomyUi() {
+        const selected = this.getSelectedPlacedBuilding(this.getActivePlacedBuildings());
+        this.economyUi?.update({
+            stats: this.getCityStatistics(),
+            mode: this.editMode,
+            category: this.selectedBuildCategory,
+            selected,
+            selectedDefinition: this.getBuildingDefinition(selected),
+            validPlacement: this.editMode !== 'buildingEditing' || this.canConfirmBuildingEditMode()
+        });
+        this.lastUiUpdateAt = Date.now();
     }
 
     private readonly handleVisibilityChange = () => this.saveCurrentGameState();
@@ -196,6 +224,12 @@ export class City extends Scene {
         const result = collectCityIncome(this.getCurrentCityState(), Date.now(), instanceId);
         this.applyCityState(result.city);
         this.saveCurrentGameState();
+        this.economyUi?.showMessage(
+            result.collected > 0
+                ? `Собрано ${formatCityNumber(result.collected)} монет`
+                : 'Доход пока недоступен для сбора'
+        );
+        this.updateEconomyUi();
         return result.collected;
     }
 
@@ -330,6 +364,11 @@ export class City extends Scene {
     }
 
     private handleKeyDown(event: KeyboardEvent) {
+        if (event.target instanceof HTMLElement && event.target.closest('.city-ui')) return;
+        if (event.key === 'Escape') {
+            this.economyUi?.closePanel();
+            return;
+        }
         if (this.editMode === 'buildingEditing') {
             if (event.key === 'r' || event.key === 'R') {
                 this.rotateSelectedBuilding();
@@ -342,11 +381,6 @@ export class City extends Scene {
                 return;
             }
 
-            if (event.key === 'Escape') {
-                this.cancelBuildingEditMode();
-                return;
-            }
-
             if (event.key === 'Enter') {
                 this.confirmBuildingEditMode();
                 return;
@@ -354,19 +388,10 @@ export class City extends Scene {
         }
 
         if (this.editMode === 'roadEditing') {
-            if (event.key === 'Escape') {
-                this.cancelRoadEditMode();
-                return;
-            }
-
             if (event.key === 'Enter') {
                 this.confirmRoadEditMode();
                 return;
             }
-        }
-
-        if (event.key === 'Escape') {
-            this.clearSelection();
         }
     }
 
@@ -412,6 +437,10 @@ export class City extends Scene {
     }
 
     private handleGridTap(origin?: GridCoordinate) {
+        if (this.economyUi?.closeStatisticsFromWorldTap()) {
+            return;
+        }
+
         if (this.editMode === 'buildingCatalog') {
             this.clearSelection();
             return;
@@ -438,6 +467,15 @@ export class City extends Scene {
 
         if (tappedBuilding) {
             if (this.editMode !== 'buildingEditing') {
+                const business = this.getCityStatistics().buildings.find(
+                    (building) => building.instanceId === tappedBuilding.instanceId
+                );
+
+                if (business?.canCollect) {
+                    this.collectIncome(tappedBuilding.instanceId);
+                    return;
+                }
+
                 this.selectBuilding(tappedBuilding.instanceId);
             }
 
@@ -453,12 +491,23 @@ export class City extends Scene {
         }
     }
 
-    private buildSelectedBuildingAtViewportCenter() {
-        const definition = this.getSelectedBuildDefinition();
-        if (!canPurchaseBuilding(this.getCurrentCityState(), definition)) return;
+    private buildSelectedBuildingAtViewportCenter(definitionId?: string) {
+        const definition = definitionId
+            ? buildingDefinitionsById.get(definitionId)
+            : this.getSelectedBuildDefinition();
+        if (!definition || this.editMode !== 'buildingCatalog') return;
+        if (!canPurchaseBuilding(this.getCurrentCityState(), definition)) {
+            this.economyUi?.showMessage(
+                getBuildingPurchaseMessage(definition, this.getCityStatistics())
+            );
+            return;
+        }
         const origin = this.findAvailableBuildingOriginNearViewportCenter(definition);
 
         if (!origin) {
+            this.economyUi?.showMessage(
+                'Рядом нет свободного места. Переместите камеру и попробуйте снова.'
+            );
             return;
         }
 
@@ -653,7 +702,10 @@ export class City extends Scene {
             this.editDraftBuildings,
             Date.now()
         );
-        if (!committed) return;
+        if (!committed) {
+            this.economyUi?.showMessage('Недостаточно монет или уровень здания ещё не открыт.');
+            return;
+        }
         this.applyCityState(committed);
         this.editDraftBuildings = undefined;
         this.selectedInstanceId = undefined;
@@ -869,6 +921,7 @@ export class City extends Scene {
         this.renderRoads();
         this.renderBuildings();
         this.renderEditUi();
+        this.updateEconomyUi();
     }
 
     private getSelectedBuildingFootprintCells() {
@@ -993,13 +1046,8 @@ export class City extends Scene {
             button.sprite.destroy();
         }
 
-        for (const previewObject of this.editUiPreviewObjects) {
-            previewObject.destroy();
-        }
-
         this.editUiHighlights = [];
         this.editUiButtons = [];
-        this.editUiPreviewObjects = [];
     }
 
     private layoutEditUi() {
@@ -1008,6 +1056,20 @@ export class City extends Scene {
         }
 
         const layout = getViewportLayout(this.scale.width, this.scale.height);
+        if (this.editMode === 'idle') {
+            const centerX = layout.safeMargin + City.editIconDisplaySize / 2;
+            const buildY = layout.height - layout.safeMargin - City.editIconDisplaySize / 2 - City.editIconBottomInset;
+
+            this.editUiButtons.forEach(({ action, sprite }) => {
+                sprite.setDisplaySize(City.editIconDisplaySize, City.editIconDisplaySize);
+                sprite.setPosition(
+                    centerX,
+                    action === 'buildRoad' ? buildY - City.editIconSpacing : buildY
+                );
+            });
+            return;
+        }
+
         const halfGroupWidth =
             ((this.editUiButtons.length - 1) * City.editIconSpacing) / 2 +
             City.editIconDisplaySize / 2;
@@ -1027,10 +1089,6 @@ export class City extends Scene {
                 this.drawActiveEditUiHighlight(sprite);
             }
         });
-
-        if (this.editMode === 'buildingCatalog') {
-            this.renderBuildPreview(centerX, centerY, layout);
-        }
     }
 
     private isEditUiActionActive(action: CityEditUiAction) {
@@ -1059,50 +1117,6 @@ export class City extends Scene {
         highlight.strokeRect(x, y, size, size);
         this.cameras.main.ignore(highlight);
         this.editUiHighlights.push(highlight);
-    }
-
-    private renderBuildPreview(
-        centerX: number,
-        iconCenterY: number,
-        layout: ReturnType<typeof getViewportLayout>
-    ) {
-        const definition = this.getSelectedBuildDefinition();
-        const width = Math.min(City.buildPreviewWidth, layout.width - layout.safeMargin * 2);
-        const height = City.buildPreviewHeight;
-        const halfHeight = height / 2;
-        const requestedCenterY =
-            iconCenterY - City.editIconDisplaySize / 2 - City.buildPreviewBottomGap - halfHeight;
-        const centerY = Math.max(layout.safeMargin + halfHeight, requestedCenterY);
-        const card = this.add
-            .rectangle(centerX, centerY, width, height, 0xffffff, 0.94)
-            .setDepth(City.editUiDepth - 3)
-            .setStrokeStyle(2, 0xffffff, 1)
-            .setInteractive({ useHandCursor: true });
-        const preview = this.add
-            .image(centerX, centerY + 4, definition.asset.key)
-            .setDepth(City.editUiDepth - 2);
-        const maxImageWidth = width - 24;
-        const maxImageHeight = Math.min(City.buildPreviewImageMaxSize, height - 20);
-        const frameScale = Math.min(
-            maxImageWidth / preview.frame.width,
-            maxImageHeight / preview.frame.height
-        );
-
-        preview.setDisplaySize(preview.frame.width * frameScale, preview.frame.height * frameScale);
-        this.cameras.main.ignore([card, preview]);
-        this.editUiPreviewObjects.push(card, preview);
-
-        card.on('pointerdown', () => {
-            this.isEditUiPointerActive = true;
-            this.ignoreNextWorldPointerUp = true;
-        });
-        card.on('pointerup', () => {
-            this.buildSelectedBuildingAtViewportCenter();
-            this.isEditUiPointerActive = false;
-        });
-        card.on('pointerupoutside', () => {
-            this.isEditUiPointerActive = false;
-        });
     }
 
     private ignoreWorldObjectsInEditUiCamera() {
@@ -1216,10 +1230,16 @@ export class City extends Scene {
 
             if (result.status === 'invalid') {
                 this.saveBlocked = true;
+                this.economyUi?.showMessage(
+                    'Сохранение повреждено. Исходный файл сохранён, текущая сессия не будет записана.'
+                );
                 console.warn(`City Sway save ignored: ${result.reason}.`);
             }
         } catch (error) {
             this.saveBlocked = true;
+            this.economyUi?.showMessage(
+                'Не удалось загрузить сохранение. Текущая сессия не будет записана.'
+            );
             console.warn('City Sway save load failed.', error);
         }
 
@@ -1239,6 +1259,9 @@ export class City extends Scene {
             );
         } catch (error) {
             console.warn('City Sway save failed.', error);
+            this.economyUi?.showMessage(
+                'Не удалось сохранить город. Прогресс пока остаётся в памяти.'
+            );
         }
     }
 

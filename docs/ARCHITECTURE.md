@@ -27,11 +27,13 @@ Content and deterministic domain modules must work without Phaser or vendor SDKs
 - Building placement validation owns occupancy snapshots; a search across candidate cells reuses one snapshot and discards it when the search ends.
 - Roads render below buildings; tile visuals depend on direct north/east/south/west road neighbors.
 - `simulation/cityEconomy.ts` derives road access and city/building statistics, settles online/offline cashboxes, handles collection and charges confirmed building additions. Scene commits settle the old layout before applying the new one; edit drafts never affect simulation. Rules/formulas belong in [ECONOMY](ECONOMY.md), outside scene callbacks.
-- `City.getCityStatistics()` exposes current derived values; `City.collectIncome(instanceId?)` collects one business or all eligible businesses and saves the transaction. Phase 11 UI can call these directly.
+- `City.getCityStatistics()` exposes current derived values; `City.collectIncome(instanceId?)` collects one business or all eligible businesses and saves the transaction. The City UI calls these directly.
 
 ## Camera, input, UI
 
 Mobile and desktop share state and gameplay systems; only layout, camera, input mapping, and HUD density adapt. Do not create separate gameplay scenes per device.
+
+`ui/cityEconomyUi.ts` owns the DOM HUD, catalog, selected-building card, statistics, notices and world indicators. `public/style.css` owns their responsive layout/font. DOM controls overlay Phaser with pointer handling limited to visible controls; map gestures stay on the canvas. Economy snapshots refresh four times per second and after actions; cashbox text updates without recreating the selected card. Marker positions follow the camera every frame. A world tap closes open statistics before reaching city input. A ready business cashbox is collected by its world coin or the first tap on that building; a following tap opens its card. Editing hides committed-layout world indicators; drafts do not grant stats. Scene shutdown removes the UI.
 
 `camera/cityCamera.ts` owns pan/zoom math; `phaserCityCameraInput.ts` maps mouse drag/wheel and touch drag/pinch to it. Zoom anchors to the viewport center. Picking converts pointer coordinates to camera world coordinates before grid conversion. HUD controls stay fixed in screen space.
 
