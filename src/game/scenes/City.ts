@@ -11,6 +11,7 @@ import {
     rotatePlacedBuilding
 } from '../../features/city/buildings/buildingEditing';
 import {
+    createBuildingPlacementValidator,
     createPlacedBuilding,
     getBuildingFootprintCells,
     getOccupiedCellsForBuildings,
@@ -49,6 +50,14 @@ import {
 import { addRoad, clonePlacedRoads, removeRoad } from '../../features/city/roads/roadEditing';
 import { renderPlacedRoads } from '../../features/city/roads/roadRenderer';
 import type { PlacedRoad, RoadEditTool } from '../../features/city/roads/roadTypes';
+import {
+    advanceCityEconomy,
+    canPurchaseBuilding,
+    collectCityIncome,
+    commitCityBuildings,
+    createInitialEconomy,
+    getCityStatistics
+} from '../../features/city/simulation/cityEconomy';
 import {
     type CityState,
     clonePlacedBuildings,
@@ -112,6 +121,9 @@ export class City extends Scene {
     private isEditUiPointerActive = false;
     private isMultiPointerGesture = false;
     private nextBuildingIndex = 1;
+    private economy = createInitialEconomy();
+    private saveBlocked = false;
+    private lastEconomySaveAt = 0;
     private placedBuildings: PlacedBuilding[] = [];
     private placedRoads: PlacedRoad[] = [];
     private readonly gridOrigin: ScreenCoordinate = getCenteredGridOrigin(cityGridConfig, {
@@ -131,6 +143,10 @@ export class City extends Scene {
     create() {
         this.cameras.main.setBackgroundColor(debugGridGroundColor);
         this.loadPersistedGameState();
+        this.applyCityState(advanceCityEconomy(this.getCurrentCityState(), Date.now()));
+        this.saveCurrentGameState();
+        document.addEventListener('visibilitychange', this.handleVisibilityChange);
+        window.addEventListener('pagehide', this.handlePageHide);
 
         this.debugGrid = this.add.graphics().setDepth(debugGridDepth);
         this.cameraInput = new CityCameraInputController({
@@ -148,6 +164,9 @@ export class City extends Scene {
         this.input.on('pointerup', this.handlePointerUp, this);
         this.input.keyboard?.on('keydown', this.handleKeyDown, this);
         this.events.once('shutdown', () => {
+            this.saveCurrentGameState();
+            document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+            window.removeEventListener('pagehide', this.handlePageHide);
             this.scale.off(Scale.Events.RESIZE, this.layoutScene, this);
             this.input.off('pointerdown', this.handlePointerDown, this);
             this.input.off('pointermove', this.handlePointerMove, this);
@@ -162,6 +181,22 @@ export class City extends Scene {
 
     update() {
         this.drawGrid();
+        const now = Date.now();
+        if (now - this.lastEconomySaveAt >= 15_000) this.saveCurrentGameState();
+    }
+
+    private readonly handleVisibilityChange = () => this.saveCurrentGameState();
+    private readonly handlePageHide = () => this.saveCurrentGameState();
+
+    getCityStatistics() {
+        return getCityStatistics(advanceCityEconomy(this.getCurrentCityState(), Date.now()));
+    }
+
+    collectIncome(instanceId?: string) {
+        const result = collectCityIncome(this.getCurrentCityState(), Date.now(), instanceId);
+        this.applyCityState(result.city);
+        this.saveCurrentGameState();
+        return result.collected;
     }
 
     private layoutScene() {
@@ -420,6 +455,7 @@ export class City extends Scene {
 
     private buildSelectedBuildingAtViewportCenter() {
         const definition = this.getSelectedBuildDefinition();
+        if (!canPurchaseBuilding(this.getCurrentCityState(), definition)) return;
         const origin = this.findAvailableBuildingOriginNearViewportCenter(definition);
 
         if (!origin) {
@@ -442,20 +478,20 @@ export class City extends Scene {
     private findAvailableBuildingOriginNearViewportCenter(definition: BuildingDefinition) {
         const layout = getViewportLayout(this.scale.width, this.scale.height);
         const centerWorld = this.cameras.main.getWorldPoint(layout.centerX, layout.centerY);
+        const validateOrigin = createBuildingPlacementValidator({
+            grid: cityGridConfig,
+            definition,
+            placedBuildings: this.placedBuildings,
+            definitionsById: buildingDefinitionsById,
+            blockedCells: this.placedRoads
+        });
         let bestOrigin: GridCoordinate | undefined;
         let bestDistance = Number.POSITIVE_INFINITY;
 
         for (let y = 0; y < cityGridConfig.rows; y += 1) {
             for (let x = 0; x < cityGridConfig.columns; x += 1) {
                 const origin = { x, y };
-                const validation = validateBuildingPlacement({
-                    grid: cityGridConfig,
-                    definition,
-                    origin,
-                    placedBuildings: this.placedBuildings,
-                    definitionsById: buildingDefinitionsById,
-                    blockedCells: this.placedRoads
-                });
+                const validation = validateOrigin(origin);
 
                 if (!validation.valid) {
                     continue;
@@ -559,6 +595,11 @@ export class City extends Scene {
             x: pointerCell.x - dragState.originOffset.x,
             y: pointerCell.y - dragState.originOffset.y
         };
+        const selectedBuilding = this.getSelectedPlacedBuilding(this.getActivePlacedBuildings());
+
+        if (selectedBuilding?.origin.x === origin.x && selectedBuilding.origin.y === origin.y) {
+            return;
+        }
 
         this.editDraftBuildings = clonePlacedBuildings(
             movePlacedBuildingDraft(this.getActivePlacedBuildings(), selectedInstanceId, origin)
@@ -607,7 +648,13 @@ export class City extends Scene {
             return;
         }
 
-        this.placedBuildings = clonePlacedBuildings(this.editDraftBuildings);
+        const committed = commitCityBuildings(
+            this.getCurrentCityState(),
+            this.editDraftBuildings,
+            Date.now()
+        );
+        if (!committed) return;
+        this.applyCityState(committed);
         this.editDraftBuildings = undefined;
         this.selectedInstanceId = undefined;
         this.editMode = 'idle';
@@ -646,7 +693,14 @@ export class City extends Scene {
             return;
         }
 
-        this.placedRoads = clonePlacedRoads(this.editDraftRoads);
+        const now = Date.now();
+        const advanced = advanceCityEconomy(this.getCurrentCityState(), now);
+        this.applyCityState(
+            advanceCityEconomy(
+                { ...advanced, placedRoads: clonePlacedRoads(this.editDraftRoads) },
+                now
+            )
+        );
         this.editDraftRoads = undefined;
         this.editMode = 'idle';
         this.roadEditTool = 'add';
@@ -1151,6 +1205,7 @@ export class City extends Scene {
     }
 
     private loadPersistedGameState() {
+        this.saveBlocked = false;
         try {
             const result = loadGameStateFromSerializedSave(this.saveStorage.load());
 
@@ -1160,9 +1215,11 @@ export class City extends Scene {
             }
 
             if (result.status === 'invalid') {
+                this.saveBlocked = true;
                 console.warn(`City Sway save ignored: ${result.reason}.`);
             }
         } catch (error) {
+            this.saveBlocked = true;
             console.warn('City Sway save load failed.', error);
         }
 
@@ -1170,6 +1227,10 @@ export class City extends Scene {
     }
 
     private saveCurrentGameState() {
+        const now = Date.now();
+        this.applyCityState(advanceCityEconomy(this.getCurrentCityState(), now));
+        this.lastEconomySaveAt = now;
+        if (this.saveBlocked) return;
         try {
             this.saveStorage.save(
                 serializeGameState({
@@ -1182,6 +1243,7 @@ export class City extends Scene {
     }
 
     private applyCityState(cityState: CityState) {
+        this.economy = cityState.economy;
         this.placedBuildings = clonePlacedBuildings(cityState.placedBuildings);
         this.placedRoads = clonePlacedRoads(cityState.placedRoads);
         this.nextBuildingIndex = cityState.nextBuildingIndex;
@@ -1189,6 +1251,7 @@ export class City extends Scene {
 
     private getCurrentCityState(): CityState {
         return {
+            economy: this.economy,
             placedBuildings: clonePlacedBuildings(this.placedBuildings),
             placedRoads: clonePlacedRoads(this.placedRoads),
             nextBuildingIndex: this.nextBuildingIndex

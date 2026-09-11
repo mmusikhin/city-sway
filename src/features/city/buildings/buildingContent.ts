@@ -16,6 +16,7 @@ const smallBuildingFootprint = [
 
 export const residentialHouseSmallDefinition = {
     id: 'residential_house_small',
+    economy: { level: 1, cost: 100, population: 40 },
     category: 'residential',
     footprint: smallBuildingFootprint,
     asset: {
@@ -29,6 +30,7 @@ export const residentialHouseSmallDefinition = {
 
 export const businessCafeSmallDefinition = {
     id: 'business_cafe_small',
+    economy: { level: 1, cost: 200, workers: 40, incomePerMinute: 10, collectDelayMinutes: 1 },
     category: 'business',
     footprint: smallBuildingFootprint,
     asset: {
@@ -42,6 +44,7 @@ export const businessCafeSmallDefinition = {
 
 export const civicClinicSmallDefinition = {
     id: 'civic_clinic_small',
+    economy: { level: 1, cost: 120, capacity: 80 },
     category: 'civic',
     footprint: smallBuildingFootprint,
     asset: {

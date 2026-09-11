@@ -1,6 +1,6 @@
 import {
-    getGridCoordinateKey,
     type GridCoordinate,
+    getGridCoordinateKey,
     type IsometricGridConfig,
     isGridCellInsideBounds
 } from '../grid/isometricGrid';
@@ -29,7 +29,7 @@ export const getRoadCellKeySet = (roads: readonly PlacedRoad[]) =>
     new Set(roads.map((road) => getGridCoordinateKey(road)));
 
 export const isRoadAtCell = (roads: readonly PlacedRoad[], cell: GridCoordinate) =>
-    getRoadCellKeySet(roads).has(getGridCoordinateKey(cell));
+    roads.some((road) => road.x === cell.x && road.y === cell.y);
 
 export const addRoad = (options: EditRoadOptions): EditRoadResult => {
     const { grid, roads, cell, blockedCells = [] } = options;
@@ -37,7 +37,7 @@ export const addRoad = (options: EditRoadOptions): EditRoadResult => {
 
     if (
         !isGridCellInsideBounds(grid, cell) ||
-        getRoadCellKeySet(roads).has(cellKey) ||
+        isRoadAtCell(roads, cell) ||
         blockedCells.some((blockedCell) => getGridCoordinateKey(blockedCell) === cellKey)
     ) {
         return { changed: false };
@@ -45,7 +45,7 @@ export const addRoad = (options: EditRoadOptions): EditRoadResult => {
 
     return {
         changed: true,
-        roads: sortRoads([...clonePlacedRoads(roads), { x: cell.x, y: cell.y }])
+        roads: sortRoads([...roads, { x: cell.x, y: cell.y }])
     };
 };
 
@@ -53,13 +53,13 @@ export const removeRoad = (options: EditRoadOptions): EditRoadResult => {
     const { roads, cell } = options;
     const cellKey = getGridCoordinateKey(cell);
 
-    if (!getRoadCellKeySet(roads).has(cellKey)) {
+    if (!isRoadAtCell(roads, cell)) {
         return { changed: false };
     }
 
     return {
         changed: true,
-        roads: clonePlacedRoads(roads).filter((road) => getGridCoordinateKey(road) !== cellKey)
+        roads: clonePlacedRoads(roads.filter((road) => getGridCoordinateKey(road) !== cellKey))
     };
 };
 

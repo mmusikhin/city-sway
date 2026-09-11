@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createInitialEconomy } from '../features/city/simulation/cityEconomy';
 import {
     createGameSaveData,
     createInitialGameState,
@@ -9,6 +10,70 @@ import {
 } from './gameSave';
 
 describe('game save persistence', () => {
+    it('migrates version 3 without changing its grid or granting retroactive income', () => {
+        const { economy: _economy, ...legacyCity } = createInitialGameState().city;
+        const result = loadGameStateFromRawSave({ saveVersion: 3, city: legacyCity });
+        expect(result).toEqual({
+            status: 'loaded',
+            migrated: true,
+            state: { city: { ...legacyCity, economy: createInitialEconomy() } }
+        });
+    });
+
+    it('preserves quality, currency and business timestamps and rejects malformed economy', () => {
+        const state = createInitialGameState();
+        const city = {
+            ...state.city,
+            placedBuildings: [
+                {
+                    instanceId: 'cafe_001',
+                    definitionId: 'business_cafe_small',
+                    origin: { x: 5, y: 5 },
+                    orientation: 0 as const,
+                    quality: 2 as const
+                }
+            ],
+            economy: {
+                coins: 123.5,
+                populationRecord: 200,
+                updatedAt: 120_000,
+                businesses: [{ instanceId: 'cafe_001', coins: 12.5, collectionStartedAt: 60_000 }]
+            }
+        };
+        expect(loadGameStateFromSerializedSave(serializeGameState({ city }))).toEqual({
+            status: 'loaded',
+            migrated: false,
+            state: { city }
+        });
+        for (const economy of [
+            { ...city.economy, coins: -1 },
+            { ...city.economy, populationRecord: Number.NaN },
+            { ...city.economy, updatedAt: -1 },
+            { ...city.economy, businesses: [] },
+            {
+                ...city.economy,
+                businesses: [{ instanceId: 'missing', coins: 1, collectionStartedAt: 0 }]
+            },
+            {
+                ...city.economy,
+                businesses: [{ instanceId: 'cafe_001', coins: 1, collectionStartedAt: 120_001 }]
+            }
+        ]) {
+            expect(
+                loadGameStateFromRawSave({
+                    saveVersion: currentSaveVersion,
+                    city: { ...city, economy }
+                }).status
+            ).toBe('invalid');
+        }
+        expect(
+            loadGameStateFromRawSave({
+                saveVersion: currentSaveVersion,
+                city: { ...city, placedBuildings: [{ ...city.placedBuildings[0], quality: 4 }] }
+            }).status
+        ).toBe('invalid');
+    });
+
     it('serializes the current save version and city state', () => {
         const state = createInitialGameState();
         const saveData = createGameSaveData(state);
@@ -48,6 +113,7 @@ describe('game save persistence', () => {
             loadGameStateFromRawSave({
                 saveVersion: 999,
                 city: {
+                    economy: createInitialEconomy(),
                     placedBuildings: [],
                     placedRoads: [],
                     nextBuildingIndex: 1
@@ -64,6 +130,7 @@ describe('game save persistence', () => {
             loadGameStateFromRawSave({
                 saveVersion: 1,
                 city: {
+                    economy: createInitialEconomy(),
                     placedBuildings: [],
                     nextBuildingIndex: 1
                 }
@@ -72,6 +139,7 @@ describe('game save persistence', () => {
             status: 'loaded',
             state: {
                 city: {
+                    economy: createInitialEconomy(),
                     placedBuildings: [],
                     placedRoads: [],
                     nextBuildingIndex: 1
@@ -86,6 +154,7 @@ describe('game save persistence', () => {
             loadGameStateFromRawSave({
                 saveVersion: 2,
                 city: {
+                    economy: createInitialEconomy(),
                     placedBuildings: [
                         {
                             instanceId: 'test_house_001',
@@ -102,6 +171,7 @@ describe('game save persistence', () => {
             status: 'loaded',
             state: {
                 city: {
+                    economy: createInitialEconomy(),
                     placedBuildings: [
                         {
                             instanceId: 'test_house_001',
@@ -123,6 +193,7 @@ describe('game save persistence', () => {
             loadGameStateFromRawSave({
                 saveVersion: currentSaveVersion,
                 city: {
+                    economy: createInitialEconomy(),
                     placedBuildings: [
                         {
                             instanceId: 'test_house_001',
@@ -139,6 +210,7 @@ describe('game save persistence', () => {
             status: 'loaded',
             state: {
                 city: {
+                    economy: createInitialEconomy(),
                     placedBuildings: [
                         {
                             instanceId: 'test_house_001',
@@ -160,6 +232,7 @@ describe('game save persistence', () => {
             loadGameStateFromRawSave({
                 saveVersion: currentSaveVersion,
                 city: {
+                    economy: createInitialEconomy(),
                     placedBuildings: [
                         {
                             instanceId: 'test_house_001',
@@ -189,6 +262,7 @@ describe('game save persistence', () => {
             loadGameStateFromRawSave({
                 saveVersion: currentSaveVersion,
                 city: {
+                    economy: createInitialEconomy(),
                     placedBuildings: [
                         {
                             instanceId: 'test_house_004',
@@ -212,6 +286,7 @@ describe('game save persistence', () => {
             loadGameStateFromRawSave({
                 saveVersion: currentSaveVersion,
                 city: {
+                    economy: createInitialEconomy(),
                     placedBuildings: [],
                     placedRoads: [
                         { x: 1, y: 1 },
@@ -229,6 +304,7 @@ describe('game save persistence', () => {
             loadGameStateFromRawSave({
                 saveVersion: currentSaveVersion,
                 city: {
+                    economy: createInitialEconomy(),
                     placedBuildings: [],
                     placedRoads: [{ x: 160, y: 1 }],
                     nextBuildingIndex: 1
@@ -245,6 +321,7 @@ describe('game save persistence', () => {
             loadGameStateFromRawSave({
                 saveVersion: currentSaveVersion,
                 city: {
+                    economy: createInitialEconomy(),
                     placedBuildings: [
                         {
                             instanceId: 'test_house_001',

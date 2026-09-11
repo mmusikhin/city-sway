@@ -2,10 +2,11 @@
 
 ## Current saves
 
-- `src/persistence/gameSave.ts`: schema version `3`; stores `city.placedBuildings`, `city.placedRoads`, and `city.nextBuildingIndex`.
+- `src/persistence/gameSave.ts`: schema version `4`; stores `city.placedBuildings` (including optional quality), `city.placedRoads`, `city.nextBuildingIndex`, and `city.economy` (coins, population record, accrual timestamp, and business cashboxes/collection timestamps).
 - `browserSaveStorage.ts` implements `SaveStorage` using origin-local `localStorage`, key `city-sway:game-save`, with fallback read of `city-sway:game-save:v1`.
-- City loads on scene creation and autosaves confirmed building/road edits. Missing saves create initial state; invalid saves/load failures currently log a warning and use initial state. Recovery protection is not a completed feature.
+- City loads and settles offline income on scene creation. Autosave runs on confirmed edits/collection, every 15 seconds, visibility changes, page hide and scene shutdown. Missing saves create initial state; invalid saves/load failures log a warning and allow a temporary initial city with writes blocked for that session, preserving the original save. A recovery UI is not implemented.
 - Migration `1 -> 2` adds empty roads; `2 -> 3` doubles building/road coordinates for the smaller grid. Loading maps legacy `test_house` to `residential_house_small`.
+- Migration `3 -> 4` initializes economy using the [starting rules](ECONOMY.md), without changing coordinates or granting retroactive income. An unstarted accrual timestamp is `null`; once initialized, every business must have exactly one valid cashbox. Load validation rejects non-finite/negative economy values, invalid quality, duplicate/orphan cashboxes and inconsistent timestamps.
 - No cloud, backend, native, or store SDK integration exists yet.
 
 ## State and compatibility rules

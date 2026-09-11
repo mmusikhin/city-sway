@@ -24,8 +24,10 @@ Content and deterministic domain modules must work without Phaser or vendor SDKs
 - Roads occupy `1x1` cells; representative buildings occupy `2x2`. Footprints are relative cell lists supporting larger, rectangular, and irregular shapes. Validate bounds and occupied cells; roads/buildings cannot overlap.
 - Keep building definitions separate from placed instances; data/orientation rules are in [CONTENT_ASSETS](CONTENT_ASSETS.md).
 - Editing uses temporary drafts: confirm commits, cancel discards. Selection, drag, preview, and HUD state are transient.
+- Building placement validation owns occupancy snapshots; a search across candidate cells reuses one snapshot and discards it when the search ends.
 - Roads render below buildings; tile visuals depend on direct north/east/south/west road neighbors.
-- Future road-access helpers derive accessibility from footprints and road cells; simulation consumes it and UI displays warnings. Rules/formulas belong in [ECONOMY](ECONOMY.md), outside scene callbacks.
+- `simulation/cityEconomy.ts` derives road access and city/building statistics, settles online/offline cashboxes, handles collection and charges confirmed building additions. Scene commits settle the old layout before applying the new one; edit drafts never affect simulation. Rules/formulas belong in [ECONOMY](ECONOMY.md), outside scene callbacks.
+- `City.getCityStatistics()` exposes current derived values; `City.collectIncome(instanceId?)` collects one business or all eligible businesses and saves the transaction. Phase 11 UI can call these directly.
 
 ## Camera, input, UI
 

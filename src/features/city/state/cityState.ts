@@ -2,8 +2,10 @@ import { initialPlacedBuildings } from '../buildings/buildingContent';
 import type { PlacedBuilding } from '../buildings/buildingTypes';
 import { clonePlacedRoads } from '../roads/roadEditing';
 import type { PlacedRoad } from '../roads/roadTypes';
+import { type CityEconomy, createInitialEconomy } from '../simulation/cityEconomy';
 
 export type CityState = {
+    readonly economy: CityEconomy;
     readonly placedBuildings: readonly PlacedBuilding[];
     readonly placedRoads: readonly PlacedRoad[];
     readonly nextBuildingIndex: number;
@@ -15,13 +17,16 @@ export const clonePlacedBuildings = (
     placedBuildings: readonly PlacedBuilding[]
 ): PlacedBuilding[] =>
     placedBuildings.map((building) => ({
-        instanceId: building.instanceId,
-        definitionId: building.definitionId,
+        ...building,
         origin: { ...building.origin },
         orientation: building.orientation
     }));
 
 export const cloneCityState = (cityState: CityState): CityState => ({
+    economy: {
+        ...cityState.economy,
+        businesses: cityState.economy.businesses.map((business) => ({ ...business }))
+    },
     placedBuildings: clonePlacedBuildings(cityState.placedBuildings),
     placedRoads: clonePlacedRoads(cityState.placedRoads),
     nextBuildingIndex: cityState.nextBuildingIndex
@@ -44,6 +49,7 @@ export const createInitialCityState = (): CityState => {
     const placedBuildings = clonePlacedBuildings(initialPlacedBuildings);
 
     return {
+        economy: createInitialEconomy(),
         placedBuildings,
         placedRoads: [],
         nextBuildingIndex: getMinimumNextBuildingIndex(placedBuildings)

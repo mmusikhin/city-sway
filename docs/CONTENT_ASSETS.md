@@ -7,7 +7,7 @@ Buildings, quests, cosmetics, and balance use typed local definitions; ordinary 
 - Stable IDs are independent of names, localization, and asset paths. Preserve IDs already used in saves or provide compatibility mapping.
 - Categories are `residential`, `business`, `civic`, `decor`; do not add synonyms for `civic`. Effects/balance: [ECONOMY](ECONOMY.md).
 - `BuildingDefinition` owns `id`, `category`, `footprint`, and `asset`. `PlacedBuilding` owns `instanceId`, `definitionId`, `origin`, and `orientation`. Add fields only when used; never copy static prices/stats/assets into each instance without a versioning reason.
-- Construction quality will belong to each placed instance, not a separate definition per star level.
+- Optional `BuildingDefinition.economy` stores level, price and category effects. `PlacedBuilding.quality` stores one to three stars; omission uses the temporary default described in [ECONOMY](ECONOMY.md#construction-quality), not a separate definition per star level.
 - Orientation is logical `0 | 1 | 2 | 3`. Rendering maps definition + orientation to sprites/mirroring; placement/economy must not branch on filenames. Currently rotation changes orientation and sprite mirroring, not footprint cells.
 - `src/features/city/buildings/buildingContent.ts` owns current definitions, asset metadata, and category defaults. Current IDs: `residential_house_small`, `business_cafe_small`, `civic_clinic_small`, `decor_fountain_small`.
 - Future quests use reusable objective types/parameters, rewards, and localization; player progress references quest IDs. Cosmetics use project IDs; store mappings belong to platform adapters.

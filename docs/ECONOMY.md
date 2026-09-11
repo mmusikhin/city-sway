@@ -1,10 +1,12 @@
 # City Sway - Economy
 
-Planned City rules and starting balance; not implemented yet. Implement as deterministic domain logic. Content fields/IDs: [CONTENT_ASSETS](CONTENT_ASSETS.md); saved state: [PERSISTENCE_PLATFORM](PERSISTENCE_PLATFORM.md).
+City simulation rules and starting balance, implemented as deterministic domain logic. The current representative buildings use the level-1 values below; higher-generation content remains planned. Content fields/IDs: [CONTENT_ASSETS](CONTENT_ASSETS.md); saved state: [PERSISTENCE_PLATFORM](PERSISTENCE_PLATFORM.md).
 
 ## Currency and progression
 
 Coins are the only currency; starting capital is **600**. Population UI shows current population / civic capacity.
+
+Charge building cost only on confirmed placement; cancelled drafts and moves/rotations cost nothing. Deletion gives no refund and discards that building's cashbox. Existing starter/legacy buildings are retained without retroactive charges. Roads and decor remain free until their prices are specified.
 
 City level uses maximum-ever population and never decreases. Each of the four levels unlocks the matching building generation.
 
@@ -58,6 +60,8 @@ Every economic building uses Tower construction. Section counts follow generatio
 
 The building appears even after failed/incomplete construction, with at least one star. Players see stars, not efficiency percentages. Multiply residential potential, civic capacity, and both business worker demand and income by efficiency.
 
+Until Tower construction arrives, a missing per-instance quality means three stars. Simulation already accepts one, two, or three stars; calculating quality from a Tower result belongs to City Construction.
+
 ## Road access and simulation
 
 A normal building is active when any footprint cell shares an edge with a road cell. Disconnected buildings provide no population, capacity, worker demand, income, or other city-stat benefit. They retain the building and quality, resume when connected, and show a need-road icon nearby.
@@ -81,3 +85,7 @@ All active businesses share utilization. Handle zero worker demand without divis
 - Tap a business coin icon to collect its cashbox; `Collect All` collects from businesses where collection is available.
 - Collection resets the affected cashbox to zero and restarts its icon delay.
 - A small fill indicator shows stored coins / cashbox cap; numeric amounts need not remain visible.
+
+Simulation settles elapsed income before a confirmed layout/quality change, then derives the new rates. A reduced cap or lost road access never removes earned coins: production pauses while stored coins exceed the new cap. Stored coins remain collectible after the delay even while disconnected. The delay uses wall-clock time from business creation or the last collection, including time offline or disconnected. Backward clock changes never rewind accrual or collection timestamps.
+
+New and migrated cities start their economy clock on first simulation, without retroactive income. Currency, statistics, cashbox availability and single/all collection are available to the upcoming City UI; icons and indicators belong to phase 11.

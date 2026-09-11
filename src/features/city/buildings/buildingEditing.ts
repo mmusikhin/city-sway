@@ -1,12 +1,11 @@
 import type { GridCoordinate, IsometricGridConfig } from '../grid/isometricGrid';
 import {
+    type BuildingDefinitionsById,
     getBuildingFootprintCells,
     type PlacementValidationResult,
     validateBuildingPlacement
 } from './buildingPlacement';
-import type { BuildingDefinition, BuildingOrientation, PlacedBuilding } from './buildingTypes';
-
-type BuildingDefinitionsById = ReadonlyMap<string, BuildingDefinition>;
+import type { BuildingOrientation, PlacedBuilding } from './buildingTypes';
 
 type MovePlacedBuildingOptions = {
     readonly grid: IsometricGridConfig;

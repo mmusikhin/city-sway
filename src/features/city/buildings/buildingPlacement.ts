@@ -1,6 +1,6 @@
 import {
-    getGridCoordinateKey,
     type GridCoordinate,
+    getGridCoordinateKey,
     type IsometricGridConfig,
     isGridCellInsideBounds
 } from '../grid/isometricGrid';
@@ -72,36 +72,20 @@ export const getOccupiedCellsForBuildings = (
 
 export const validateBuildingPlacement = (
     options: ValidateBuildingPlacementOptions
-): PlacementValidationResult => {
+): PlacementValidationResult => createBuildingPlacementValidator(options)(options.origin);
+
+// Reuse this snapshot only while the buildings and blocked cells remain unchanged.
+export const createBuildingPlacementValidator = (
+    options: Omit<ValidateBuildingPlacementOptions, 'origin'>
+): ((origin: GridCoordinate) => PlacementValidationResult) => {
     const {
         definition,
         grid,
-        origin,
         placedBuildings,
         definitionsById,
         ignoredInstanceId,
         blockedCells = []
     } = options;
-
-    if (!definition) {
-        return {
-            valid: false,
-            reason: 'missing_definition',
-            footprintCells: []
-        };
-    }
-
-    const footprintCells = getBuildingFootprintCells(definition, origin);
-    const outOfBoundsCell = footprintCells.find((cell) => !isGridCellInsideBounds(grid, cell));
-
-    if (outOfBoundsCell) {
-        return {
-            valid: false,
-            reason: 'out_of_bounds',
-            footprintCells,
-            blockingCell: outOfBoundsCell
-        };
-    }
 
     const occupiedCells = new Map<string, string | undefined>();
 
@@ -125,23 +109,45 @@ export const validateBuildingPlacement = (
         occupiedCells.set(getGridCoordinateKey(cell), undefined);
     }
 
-    const blockedCell = footprintCells.find((cell) =>
-        occupiedCells.has(getGridCoordinateKey(cell))
-    );
+    return (origin) => {
+        if (!definition) {
+            return {
+                valid: false,
+                reason: 'missing_definition',
+                footprintCells: []
+            };
+        }
 
-    if (blockedCell) {
+        const footprintCells = getBuildingFootprintCells(definition, origin);
+        const outOfBoundsCell = footprintCells.find((cell) => !isGridCellInsideBounds(grid, cell));
+
+        if (outOfBoundsCell) {
+            return {
+                valid: false,
+                reason: 'out_of_bounds',
+                footprintCells,
+                blockingCell: outOfBoundsCell
+            };
+        }
+
+        const blockedCell = footprintCells.find((cell) =>
+            occupiedCells.has(getGridCoordinateKey(cell))
+        );
+
+        if (blockedCell) {
+            return {
+                valid: false,
+                reason: 'occupied',
+                footprintCells,
+                blockingCell: blockedCell,
+                blockingInstanceId: occupiedCells.get(getGridCoordinateKey(blockedCell))
+            };
+        }
+
         return {
-            valid: false,
-            reason: 'occupied',
-            footprintCells,
-            blockingCell: blockedCell,
-            blockingInstanceId: occupiedCells.get(getGridCoordinateKey(blockedCell))
+            valid: true,
+            footprintCells
         };
-    }
-
-    return {
-        valid: true,
-        footprintCells
     };
 };
 

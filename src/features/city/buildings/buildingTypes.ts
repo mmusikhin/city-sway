@@ -22,6 +22,15 @@ export type BuildingDefinition = {
     readonly category: BuildingCategory;
     readonly footprint: readonly GridCoordinate[];
     readonly asset: BuildingAssetReference;
+    readonly economy?: {
+        readonly level: number;
+        readonly cost: number;
+        readonly population?: number;
+        readonly capacity?: number;
+        readonly workers?: number;
+        readonly incomePerMinute?: number;
+        readonly collectDelayMinutes?: number;
+    };
 };
 
 export type PlacedBuilding = {
@@ -29,4 +38,5 @@ export type PlacedBuilding = {
     readonly definitionId: string;
     readonly origin: GridCoordinate;
     readonly orientation: BuildingOrientation;
+    readonly quality?: 1 | 2 | 3;
 };

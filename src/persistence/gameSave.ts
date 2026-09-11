@@ -17,6 +17,7 @@ import {
 } from '../features/city/grid/isometricGrid';
 import { clonePlacedRoads } from '../features/city/roads/roadEditing';
 import type { PlacedRoad } from '../features/city/roads/roadTypes';
+import { type CityEconomy, createInitialEconomy } from '../features/city/simulation/cityEconomy';
 import {
     type CityState,
     cloneCityState,
@@ -24,7 +25,7 @@ import {
     getMinimumNextBuildingIndex
 } from '../features/city/state/cityState';
 
-export const currentSaveVersion = 3;
+export const currentSaveVersion = 4;
 
 export type GameState = {
     readonly city: CityState;
@@ -143,6 +144,17 @@ const migrateGameSaveData = (rawSave: unknown): MigrationResult => {
         migrated = true;
     }
 
+    if (saveData.saveVersion === 3) {
+        saveData = {
+            ...saveData,
+            saveVersion: 4,
+            city: isRecord(saveData.city)
+                ? { ...saveData.city, economy: createInitialEconomy() }
+                : saveData.city
+        };
+        migrated = true;
+    }
+
     if (saveData.saveVersion !== currentSaveVersion) {
         return {
             status: 'invalid',
@@ -173,7 +185,7 @@ const migrateVersion1To2 = (saveData: Record<string, unknown>): Record<string, u
 
 const migrateVersion2To3 = (saveData: Record<string, unknown>): Record<string, unknown> => ({
     ...saveData,
-    saveVersion: currentSaveVersion,
+    saveVersion: 3,
     city: migrateLegacyCityGridCoordinates(saveData.city)
 });
 
@@ -296,11 +308,10 @@ const parseCityState = (
         return undefined;
     }
 
-    return {
-        placedBuildings,
-        placedRoads,
-        nextBuildingIndex
-    };
+    const economy = parseEconomy(value.economy, placedBuildings, definitionsById);
+    if (!economy) return undefined;
+
+    return { placedBuildings, placedRoads, nextBuildingIndex, economy };
 };
 
 const parsePlacedBuilding = (value: unknown): PlacedBuilding | undefined => {
@@ -308,7 +319,7 @@ const parsePlacedBuilding = (value: unknown): PlacedBuilding | undefined => {
         return undefined;
     }
 
-    const { definitionId, instanceId, orientation, origin } = value;
+    const { definitionId, instanceId, orientation, origin, quality } = value;
     const { x, y } = origin;
 
     if (
@@ -317,6 +328,7 @@ const parsePlacedBuilding = (value: unknown): PlacedBuilding | undefined => {
         typeof definitionId !== 'string' ||
         definitionId.length === 0 ||
         !isBuildingOrientation(orientation) ||
+        (quality !== undefined && quality !== 1 && quality !== 2 && quality !== 3) ||
         typeof x !== 'number' ||
         typeof y !== 'number' ||
         !Number.isInteger(x) ||
@@ -327,6 +339,7 @@ const parsePlacedBuilding = (value: unknown): PlacedBuilding | undefined => {
 
     return {
         instanceId,
+        ...(quality === undefined ? {} : { quality }),
         definitionId: getCurrentBuildingDefinitionId(definitionId),
         origin: {
             x,
@@ -387,6 +400,57 @@ const parsePlacedRoad = (value: unknown): PlacedRoad | undefined => {
 
 const isBuildingOrientation = (value: unknown): value is BuildingOrientation =>
     value === 0 || value === 1 || value === 2 || value === 3;
+
+const isNonnegativeNumber = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isFinite(value) && value >= 0;
+
+const parseEconomy = (
+    value: unknown,
+    buildings: readonly PlacedBuilding[],
+    definitions: BuildingDefinitionsById
+): CityEconomy | undefined => {
+    if (
+        !isRecord(value) ||
+        !isNonnegativeNumber(value.coins) ||
+        !isNonnegativeNumber(value.populationRecord) ||
+        (value.updatedAt !== null && !isNonnegativeNumber(value.updatedAt)) ||
+        !Array.isArray(value.businesses)
+    )
+        return undefined;
+    const businessIds = new Set(
+        buildings
+            .filter((b) => definitions.get(b.definitionId)?.category === 'business')
+            .map((b) => b.instanceId)
+    );
+    const businesses: CityEconomy['businesses'][number][] = [];
+    const seen = new Set<string>();
+    for (const item of value.businesses) {
+        if (
+            !isRecord(item) ||
+            typeof item.instanceId !== 'string' ||
+            !businessIds.has(item.instanceId) ||
+            seen.has(item.instanceId) ||
+            !isNonnegativeNumber(item.coins) ||
+            !isNonnegativeNumber(item.collectionStartedAt) ||
+            value.updatedAt === null ||
+            item.collectionStartedAt > value.updatedAt
+        )
+            return undefined;
+        seen.add(item.instanceId);
+        businesses.push({
+            instanceId: item.instanceId,
+            coins: item.coins,
+            collectionStartedAt: item.collectionStartedAt
+        });
+    }
+    if (value.updatedAt !== null && seen.size !== businessIds.size) return undefined;
+    return {
+        coins: value.coins,
+        populationRecord: value.populationRecord,
+        updatedAt: value.updatedAt,
+        businesses
+    };
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
